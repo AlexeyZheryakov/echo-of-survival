@@ -1,29 +1,27 @@
 # Real TypeScript rewrite
 
-Не strangler-копии. Цель: typed модули + декомпозиция + SAVE_CONTRACT.
+Цель: typed модули + декомпозиция + SAVE_CONTRACT (ключи сейвов не менять).
 
 | Step | Status |
 |------|--------|
-| R0 SAVE_CONTRACT + SaveRepository | done |
-| R1 world utils + wire donor | done |
-| R2 systems Movement→Combat | done (`src/game/systems`) |
-| R3 GameEngine/GameSession | done (GameEngine module + thin remaster bootstrap + sessionBridge) |
-| R4 meta ports → real TS | partial (hand-ports typed; config dumps still nocheck) |
-| R5 React UI shell | done (GameHost + BootScreen + sessionBridge) |
-| R6 delete @ts-nocheck ports | in progress |
-| R7 classic on same core | partial (shared math + classic/world; engine still port monolith) |
+| R0–R3 core + GameEngine module + bootstrap | done |
+| R4 meta ports | in progress |
+| R5 React shell | done |
+| R6 drop `@ts-nocheck` | in progress |
+| R7 classic on shared core | in progress (`classic/GameEngine` extracted) |
 
-## Typed without `@ts-nocheck` (core)
+## Typed (no `@ts-nocheck`)
 
-- `world`, `classic/world`, `balance`, `sessionBridge`
-- systems: Movement, Collision, Spawn
-- entities: Player, Enemy, Bullet, BossProjectile, XPOrb
-- engine: GameLoop, AdController, I18n
-- ui: RemasterUI, UpdatePanel, React GameHost/BootScreen
-- platform/save/*
+systems: Movement, Collision, Spawn, Combat, UpgradeSystem  
+entities: Player, Enemy, Bullet, BossProjectile, XPOrb  
+engine: GameLoop, AdController, I18n, AudioManager, YandexSDK  
+ui: RemasterUI, UpdatePanel, HUD, RemasterHUD (+ React GameHost)  
+meta configs + ArenaArt, RemasterEconomy, RunReports, PlayerCombatArt  
+platform/save, balance, world, classic/world, sessionBridge
 
-## Still `@ts-nocheck` (next)
+## Still `@ts-nocheck`
 
-- GameEngine, CombatSystem, UpgradeSystem, HUD/RemasterHUD/UpgradeModal
-- AudioManager, YandexSDK, muzzleAtlases
-- classicGame monolith + most meta behavior ports
+- `GameEngine.ts` (remaster monolith ~7k) — next hard target
+- `UpgradeModal.ts`, `muzzleAtlases.ts`
+- classic `GameEngine` + remaining classic classes in `classicGame.ts`
+- remaining meta behavior: Arena, CombatBuild, Development, MissionBoard, Archive, Specializations, RunModes, RunActivities, RemasterInterface, RunReportsUI, CodexConfig
