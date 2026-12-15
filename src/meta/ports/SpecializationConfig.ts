@@ -1,19 +1,26 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/SpecializationConfig.js — behavior preserved for strangler phase 3. */
+import type { LocaleText } from "@shared/locale";
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
 
 ensureSurvivorGame();
 
+type SpecUpgradeInput = {
+  key: string;
+  step: number;
+  name: LocaleText;
+  description: LocaleText;
+};
+
 (() => {
-  const text = (ru, en) => ({ ru, en });
-  const upgrade = (key, step, ru, en, descriptionRu, descriptionEn) => ({
+  const text = (ru: string, en: string): LocaleText => ({ ru, en });
+  const upgrade = (key: string, step: number, ru: string, en: string, descriptionRu: string, descriptionEn: string): SpecUpgradeInput => ({
     key, step, name: text(ru, en), description: text(descriptionRu, descriptionEn),
   });
-  const spec = (id, weapon, name, description, stats, upgrades) => ({
+  const spec = (id: string, weapon: string | null, name: LocaleText, description: LocaleText, stats: Record<string, number>, upgrades: SpecUpgradeInput[]) => ({
     id, icon: `./assets/ui/specializations/${id}.webp`, hudIcon: `./assets/ui/specializations/${id}-hud.webp`,
-    weapon, name, description, stats, upgrades: upgrades.map((upgrade) => ({
-      ...upgrade,
-      icon: `./assets/ui/specialization-upgrades/${id}-${upgrade.key}.webp`,
+    weapon, name, description, stats, upgrades: upgrades.map((entry) => ({
+      ...entry,
+      icon: `./assets/ui/specialization-upgrades/${id}-${entry.key}.webp`,
     })),
   });
   window.SurvivorGame.SpecializationConfig = {

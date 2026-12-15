@@ -1,16 +1,41 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/AchievementsConfig.js — behavior preserved for strangler phase 3. */
+import type { LocaleText } from "@shared/locale";
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
 
 ensureSurvivorGame();
 
+type AchievementGoal = {
+  id: string;
+  metric: string;
+  targets: number[];
+  name: LocaleText;
+  condition: LocaleText;
+  grade: number;
+  prize?: string;
+};
+
+type GoalRow = [string, string, number | number[], string, string, string, string, number?, string?];
+
+type AchievementGearItem = {
+  id: string;
+  name: LocaleText;
+  description: LocaleText;
+  icon: string;
+  slot: string;
+  position: string;
+  rarity: string;
+  exclusive: boolean;
+  bonuses: Array<{ type: string; value: number }>;
+  stats: Record<string, number>;
+};
+
 (() => {
-  const text = (ru, en) => ({ ru, en });
-  const goals = (rows) => rows.map(([id, metric, targets, ru, en, descriptionRu, descriptionEn, grade = 0, prize]) => ({
+  const text = (ru: string, en: string): LocaleText => ({ ru, en });
+  const goals = (rows: GoalRow[]): AchievementGoal[] => rows.map(([id, metric, targets, ru, en, descriptionRu, descriptionEn, grade = 0, prize]) => ({
     id, metric, targets: Array.isArray(targets) ? targets : [targets], name: text(ru, en),
     condition: text(descriptionRu, descriptionEn), grade, prize,
   }));
-  const group = (id, name, color, rows) => ({ id, name, color, goals: goals(rows) });
+  const group = (id: string, name: LocaleText, color: string, rows: GoalRow[]) => ({ id, name, color, goals: goals(rows) });
   const categories = [
     group("combat",text("Боевые","Combat"),"#ff766e",[
       ["sweep","kills",[100,1000,10000],"Зачистка","Sweep","Уничтожьте {n} противников.","Defeat {n} enemies."],
@@ -86,7 +111,7 @@ ensureSurvivorGame();
     ]),
   ];
 
-  const gear = (id, ru, en, slot, stat, amount, description, bonus, value) => ({
+  const gear = (id: string, ru: string, en: string, slot: string, stat: string, amount: number, description: LocaleText, bonus: string, value: number): AchievementGearItem => ({
     id, name:text(ru,en), description, icon:`prizes/${id}`, slot, position:slot, rarity:"epic", exclusive:true,
     bonuses:[{type:bonus,value}], stats:{[stat]:amount},
   });

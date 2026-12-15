@@ -1,13 +1,32 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/CombatBuildConfig.js — behavior preserved for strangler phase 3. */
+import type { LocaleText } from "@shared/locale";
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
 
 ensureSurvivorGame();
 
+type CombatUpgradeDef = {
+  name: LocaleText;
+  description: LocaleText;
+  icon: string;
+  step: number;
+  compatibility?: string;
+};
+
+type EvolutionDef = {
+  classType: string;
+  slot: string;
+  level: number;
+  ranks: Record<string, number>;
+  name: LocaleText;
+  description: LocaleText;
+  icon: string;
+  stats: Record<string, number>;
+};
+
 (() => {
-  const pair = (ru, en) => ({ ru, en });
-  const upgrade = (name, description, icon, step, compatibility = "all") => ({ name, description, icon, step, compatibility });
-  const evolution = (classType, slot, level, ranks, name, description, icon, stats) =>
+  const pair = (ru: string, en: string): LocaleText => ({ ru, en });
+  const upgrade = (name: LocaleText, description: LocaleText, icon: string, step: number, compatibility = "all"): CombatUpgradeDef => ({ name, description, icon, step, compatibility });
+  const evolution = (classType: string, slot: string, level: number, ranks: Record<string, number>, name: LocaleText, description: LocaleText, icon: string, stats: Record<string, number>): EvolutionDef =>
     ({ classType, slot, level, ranks, name, description, icon, stats });
   const definitions = {
     critical: upgrade(pair("Критический удар", "Critical Hit"), pair("Каждый уровень добавляет 5% к шансу критического удара. Критический удар наносит 150% обычного урона.", "+5 percentage points to critical hit chance. Base critical damage ×1.5."), "combat-upgrades/critical", .05),

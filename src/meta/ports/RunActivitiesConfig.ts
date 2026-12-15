@@ -1,13 +1,13 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/RunActivitiesConfig.js — behavior preserved for strangler phase 3. */
+import type { LocaleText } from "@shared/locale";
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
 
 ensureSurvivorGame();
 
 (() => {
-  const task = (ru, en, rules) => ({ name: { ru, en }, ...rules });
-  const event = (ru, en, duration, ruEffect, enEffect, rules) => ({
-    name: { ru, en }, description: { ru: ruEffect, en: enEffect }, duration, ...rules,
+  const task = (ru: string, en: string, rules: Record<string, unknown>) => ({ name: { ru, en } satisfies LocaleText, ...rules });
+  const event = (ru: string, en: string, duration: number, ruEffect: string, enEffect: string, rules: Record<string, unknown>) => ({
+    name: { ru, en } satisfies LocaleText, description: { ru: ruEffect, en: enEffect } satisfies LocaleText, duration, ...rules,
   });
   window.SurvivorGame.RunActivitiesConfig = {
     operationWaves: [3, 5, 7],

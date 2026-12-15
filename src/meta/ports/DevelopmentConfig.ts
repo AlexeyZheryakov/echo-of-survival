@@ -1,15 +1,52 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/DevelopmentConfig.js — behavior preserved for strangler phase 3. */
+import type { LocaleText } from "@shared/locale";
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
 
 ensureSurvivorGame();
 
+type SkillNodeDef = {
+  id: string;
+  name: LocaleText;
+  icon: string;
+  key: string;
+  amount: number;
+  description: LocaleText;
+};
+
+type SkillBranchDef = { name: LocaleText; nodes: SkillNodeDef[] };
+
+type SetTierDef = { description: LocaleText; stats: Record<string, number> };
+
+type GearItemInput = {
+  id: string;
+  name: LocaleText;
+  icon: string;
+  bonuses: Array<{ type: string; value: number }>;
+};
+
+type GearItemDef = GearItemInput & {
+  position?: string;
+  slot?: string;
+  setId?: string;
+  rarity?: string;
+};
+
+type DevelopmentSetDef = {
+  id: string;
+  classType: string | null;
+  name: LocaleText;
+  color: string;
+  icon: string;
+  tiers: SetTierDef[];
+  items: GearItemDef[];
+};
+
 (() => {
-  const pair = (ru, en) => ({ ru, en });
-  const n = (id, ru, en, key, amount, ruEffect, enEffect) => ({
+  const pair = (ru: string, en: string): LocaleText => ({ ru, en });
+  const n = (id: string, ru: string, en: string, key: string, amount: number, ruEffect: string, enEffect: string): SkillNodeDef => ({
     id, name: pair(ru, en), icon: `./assets/ui/skill-nodes/${id}.svg`, key, amount, description: pair(ruEffect, enEffect),
   });
-  const branch = (ru, en, nodes) => ({ name: pair(ru, en), nodes });
+  const branch = (ru: string, en: string, nodes: SkillNodeDef[]): SkillBranchDef => ({ name: pair(ru, en), nodes });
   const trees = {
     assault: [
       branch("Вооружение", "Armament", [
@@ -82,10 +119,10 @@ ensureSurvivorGame();
     ],
   };
 
-  const item = (id, ru, en, bonus, value) => ({ id, name: pair(ru, en), icon: `gear/${id}`, bonuses: [{ type: bonus, value }] });
-  const tier = (ru, en, stats) => ({ description: pair(ru, en), stats });
-  const set = (id, classType, ru, en, color, tiers, items) => ({ id, classType, name: pair(ru, en), color, icon: `sets/${id}`, tiers, items });
-  const sets = [
+  const item = (id: string, ru: string, en: string, bonus: string, value: number): GearItemInput => ({ id, name: pair(ru, en), icon: `gear/${id}`, bonuses: [{ type: bonus, value }] });
+  const tier = (ru: string, en: string, stats: Record<string, number>): SetTierDef => ({ description: pair(ru, en), stats });
+  const set = (id: string, classType: string | null, ru: string, en: string, color: string, tiers: SetTierDef[], items: GearItemInput[]): DevelopmentSetDef => ({ id, classType, name: pair(ru, en), color, icon: `sets/${id}`, tiers, items });
+  const sets: DevelopmentSetDef[] = [
     set("arsenal", "assault", "Арсенал разрушения","Arsenal of Destruction","#ff865d", [
       tier("Урон бластера +6%.","Blaster damage +6%.",{blaster:.06}),
       tier("Темп бластера и взрывной урон +5%.","Blaster fire rate and blast damage +5%.",{rate:.05,blast:.05}),
@@ -138,8 +175,8 @@ ensureSurvivorGame();
     ]),
   ];
 
-  const positions = ["core","charm","relic","support"];
-  for (const setDefinition of sets) setDefinition.items.forEach((entry, index) => {
+  const positions: string[] = ["core", "charm", "relic", "support"];
+  for (const setDefinition of sets) setDefinition.items.forEach((entry: GearItemDef, index: number) => {
     entry.position = positions[index];
     entry.slot = entry.position === "support" ? "charm" : entry.position;
     entry.setId = setDefinition.id;

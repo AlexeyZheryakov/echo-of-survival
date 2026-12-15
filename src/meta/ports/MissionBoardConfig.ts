@@ -1,12 +1,34 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/MissionBoardConfig.js — behavior preserved for strangler phase 3. */
+import type { LocaleText } from "@shared/locale";
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
 
 ensureSurvivorGame();
 
+type MissionTaskDef = {
+  id: string;
+  metric: string;
+  target: number;
+  name: LocaleText;
+  description: LocaleText;
+} & Record<string, unknown>;
+
 (() => {
-  const task = (id, metric, target, ru, en, descriptionRu, descriptionEn, extra = {}) => ({
-    id, metric, target, name: { ru, en }, description: { ru: descriptionRu, en: descriptionEn }, ...extra,
+  const task = (
+    id: string,
+    metric: string,
+    target: number,
+    ru: string,
+    en: string,
+    descriptionRu: string,
+    descriptionEn: string,
+    extra: Record<string, unknown> = {},
+  ): MissionTaskDef => ({
+    id,
+    metric,
+    target,
+    name: { ru, en },
+    description: { ru: descriptionRu, en: descriptionEn },
+    ...extra,
   });
   const day = 86_400_000;
   const daily = [
