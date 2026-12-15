@@ -1,0 +1,93 @@
+#startScreen .start-screen-actions .archive-menu-links { display: flex; gap: 6px; justify-content: center; width: 88%; }
+#startScreen .start-screen-actions .archive-menu-links button { flex: 1 1 0; min-width: 0; font-size: clamp(11px,1.3vw,18px); }
+.archive-dialog {
+  width: min(990px, calc(100vw - 20px));
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: clamp(12px,3vw,24px);
+  border: 1px solid #6bbcd5;
+  border-radius: 6px 21px 6px 21px;
+  color: #edf5ff;
+  background: radial-gradient(ellipse at 30% 0,#223d50,#101b28 50%,#080f19);
+  box-shadow: 0 25px 70px #000b;
+  font: 600 14px/1.35 "Segoe UI",system-ui,sans-serif;
+}
+.archive-dialog::backdrop { background: #020711cd; backdrop-filter: blur(4px); }
+.archive-header { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.archive-header h2 { margin:0; font-size:clamp(22px,4vw,36px); }
+.archive-header p { margin:3px 0; color:#c3edf8; }
+.archive-header progress, .archive-achievement progress { accent-color:#79d3ef; height:7px; }
+.archive-tabs, .archive-filters { display:flex; flex-wrap:wrap; gap:5px; margin:9px 0; }
+.archive-tabs button,.archive-filters button { min-height:32px; padding:4px 8px; color:#d5e7f2; font-size:11px; }
+.archive-tabs [aria-pressed=true],.archive-filters [aria-pressed=true] { border-color:#81e7fc; color:#a3ecff; }
+.archive-tabs small { color:#ffe09f; }
+.archive-list, .archive-codex-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.archive-achievement, .archive-entry, .archive-detail {
+  display:grid; grid-template-columns:50px minmax(0,1fr); align-content:center; gap:6px 10px;
+  border:1px solid #47687a; border-radius:5px 13px 5px 5px; padding:8px;
+  color:inherit; background:linear-gradient(140deg,#1d3040,#111d29 68%); text-align:left;
+}
+.archive-achievement h3,.archive-detail h3 { margin:0 0 2px; font-size:14px; }
+.archive-achievement p,.archive-detail p { margin:3px 0; color:#c4d6e5; }
+.archive-achievement progress { display:block; width:100%; margin:4px 0; accent-color:var(--archive-accent); }
+.archive-achievement small { color:#ffe2a1; font-size:11px; }
+.archive-new { color:#ffca6c; }
+.archive-achievement { grid-template-columns:clamp(48px,14.4vw,64px) minmax(0,1fr); }
+.archive-emblem {
+  display:block; width:100%; height:auto; aspect-ratio:1; object-fit:contain; align-self:center;
+  filter:drop-shadow(0 3px 4px #000c);
+}
+.archive-prize {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-block-start: 5px;
+  padding: 3px 6px;
+  border: 1px solid #735b76;
+  border-radius: 2px 6px;
+  color: #efdfc3;
+  background: #241e29;
+  overflow-wrap: anywhere;
+}
+.archive-prize img { flex: none; object-fit: contain; }
+.archive-prize strong { display: block; font-size: 11px; }
+.archive-prize[data-earned="true"] { border-color: #b59c64; }
+.archive-ack { grid-column:2; justify-self:start; min-height:26px; padding:2px 6px; font-size:10px; }
+.archive-entry { cursor:pointer; font:inherit; }
+.archive-entry img { grid-row:1/3; width:50px; height:50px; object-fit:contain; }
+.archive-entry.is-locked { cursor:default; opacity:.66; }
+.archive-entry.is-locked img { filter:brightness(.18) saturate(0); }
+.archive-entry small { color:#c0d0df; font-size:11px; }
+.archive-detail { grid-template-columns:minmax(54px,120px) minmax(0,1fr); padding:12px; }
+.archive-detail img { max-width:100%; max-height:120px; object-fit:contain; }
+.archive-run-tiers { display: flex; flex-wrap: wrap; gap: 5px 7px; }
+.archive-run-tiers span {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px;
+  border: 1px solid #6c5549; border-radius: 2px 6px; background: #231d21; font-size: 11px;
+}
+.archive-run-tiers img { flex: none; }
+.archive-mission-bonus { display: flex; align-items: center; gap: 8px; }
+.archive-mission-bonus img { flex: none; }
+.archive-entry-source--achievement { display:flex; align-items:center; gap:6px; }
+.archive-entry-source--achievement img { flex:none; }
+.archive-detail ul { margin:6px 0; padding-left:20px; }
+.archive-toast {
+  position:absolute; z-index:12; left:clamp(8px,2vw,28px); top:max(40px,env(safe-area-inset-top));
+  display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:7px;
+  width:max-content; max-width:min(310px,calc(100% - 24px)); padding:5px 9px; box-sizing:border-box; pointer-events:none;
+  color:#ffe3a2; background:#141c25ee; border:1px solid #a68a51; border-radius:5px 11px 5px 5px;
+  font:700 clamp(10px,1.3vw,13px)/1.3 "Segoe UI",sans-serif;
+}
+.archive-toast__emblem { display:block; object-fit:contain; }
+.archive-toast .archive-prize { display: flex; padding: 1px 4px; }
+.archive-toast[hidden] { display:none !important; }
+.run-challenge-card .archive-gate { display:flex; align-items:center; gap:6px; }
+.archive-gate img { flex:none; object-fit:contain; }
+.run-challenge-card:disabled { filter:saturate(.6); opacity:.65; cursor:default; }
+@media(max-width:600px) {
+  .archive-list,.archive-codex-grid { grid-template-columns:1fr; }
+  .archive-tabs,.archive-filters { gap:3px; }
+}

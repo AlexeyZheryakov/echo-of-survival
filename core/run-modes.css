@@ -1,0 +1,280 @@
+.run-selector {
+  --run-accent: #65d8ff;
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vw, 36px);
+  color: #eef9ff;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.run-selector.hidden { display: none !important; }
+.run-selector__backdrop { position: absolute; inset: 0; background: rgba(2, 8, 15, .88); backdrop-filter: blur(9px); }
+.run-selector__panel {
+  position: relative;
+  width: min(1120px, 100%);
+  max-height: min(820px, calc(100vh - 24px));
+  max-height: min(820px, calc(100dvh - 24px));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid rgba(112, 218, 255, .42);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(14, 33, 48, .98), rgba(5, 14, 25, .99));
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .66), inset 0 1px rgba(255,255,255,.07);
+}
+.run-selector__panel::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 20% 0, rgba(63, 197, 255, .13), transparent 34%), repeating-linear-gradient(90deg, transparent 0 59px, rgba(103,218,255,.025) 60px); }
+.run-selector__head { position: relative; display: flex; justify-content: space-between; gap: 20px; padding: 24px 28px 18px; border-bottom: 1px solid rgba(120,210,244,.16); }
+.run-selector__kicker { color: #6de0ff; font-size: 11px; font-weight: 900; letter-spacing: .22em; }
+.run-selector__head h2 { margin: 4px 0 5px; font: 800 clamp(24px, 4vw, 38px)/1.05 "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.run-selector__head p { margin: 0; color: #9eb4c3; font-size: 14px; }
+.run-selector__close { align-self: flex-start; width: 42px; height: 42px; border: 1px solid rgba(143,218,245,.25); border-radius: 11px; background: rgba(8,21,32,.8); color: #dff8ff; font: 300 30px/1 sans-serif; cursor: pointer; }
+.run-selector__content { position: relative; min-height: 0; overflow: auto; padding: 24px 28px 28px; scrollbar-color: #3a97b8 #07131d; }
+.run-selector__footer { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 28px; border-top: 1px solid rgba(120,210,244,.16); background: rgba(3,10,17,.55); }
+.run-selector__save-note { color: #77909e; font-size: 12px; text-align: right; }
+.run-selector button { font: inherit; }
+.run-mode-grid, .run-difficulty-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.run-mode-card, .run-difficulty-card, .run-challenge-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid rgba(128,205,232,.23);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(24,52,68,.82), rgba(7,20,31,.92));
+  color: #eaf9ff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.run-mode-card:hover, .run-mode-card:focus-visible, .run-difficulty-card:not([disabled]):hover, .run-difficulty-card:not([disabled]):focus-visible, .run-challenge-card:hover, .run-challenge-card:focus-visible { transform: translateY(-3px); border-color: #6bdbff; box-shadow: 0 10px 32px rgba(0,0,0,.32), inset 0 0 24px rgba(60,196,239,.08); outline: none; }
+.run-mode-card { min-height: 250px; display: flex; flex-direction: column; padding: 23px; overflow: hidden; }
+.run-mode-card::after { content: ""; position: absolute; right: -42px; bottom: -48px; width: 150px; height: 150px; border: 1px solid rgba(106,218,255,.12); border-radius: 50%; box-shadow: 0 0 0 22px rgba(106,218,255,.025), 0 0 0 46px rgba(106,218,255,.018); }
+.run-mode-card__icon { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 18px; border: 1px solid rgba(116,225,255,.42); border-radius: 15px; background: rgba(43,151,184,.13); color: #7de5ff; font: 900 25px/1 sans-serif; }
+.run-mode-card__copy { display: flex; flex-direction: column; gap: 8px; }
+.run-mode-card__copy strong, .run-difficulty-card > strong { font-size: 21px; text-transform: uppercase; letter-spacing: .05em; }
+.run-mode-card__copy span { min-height: 60px; color: #adc1cc; font-size: 14px; line-height: 1.45; }
+.run-mode-card__copy em, .run-mode-card__record { font-style: normal; }
+.run-mode-card__copy em { color: #70dcff; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.run-mode-card__record { margin-top: auto; padding-top: 18px; color: #89a0ac; font-size: 12px; }
+.run-challenge-picker h3 { margin: 0 0 18px; font-size: 18px; text-transform: uppercase; letter-spacing: .08em; }
+.run-challenge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.run-challenge-card { min-height: 210px; display: flex; flex-direction: column; gap: 10px; padding: 22px; }
+.run-challenge-card > span { color: #ffce6d; font-size: 28px; }
+.run-challenge-card strong { font-size: 18px; text-transform: uppercase; }
+.run-challenge-card small { color: #a9bdc8; font-size: 13px; line-height: 1.45; }
+.run-challenge-card em { margin-top: auto; color: #ffd37b; font-size: 12px; font-style: normal; font-weight: 800; }
+.run-selected-challenge { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 13px 17px; border: 1px solid rgba(255,202,99,.25); border-radius: 13px; background: rgba(101,68,14,.12); }
+.run-selected-challenge > span { color: #ffd273; font-size: 26px; }
+.run-selected-challenge div { display: flex; flex-direction: column; gap: 3px; }
+.run-selected-challenge strong { text-transform: uppercase; letter-spacing: .05em; }
+.run-selected-challenge small { color: #aebfc8; }
+.run-difficulty-card { min-height: 330px; padding: 22px; }
+.run-difficulty-card__tier { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(106,218,255,.28); border-radius: 50%; color: #6bdcff; font-weight: 900; }
+.run-difficulty-card > strong { display: block; padding: 9px 42px 22px 0; }
+.run-difficulty-stats { display: grid; gap: 8px; }
+.run-difficulty-stats span { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 7px; border-bottom: 1px solid rgba(148,205,225,.1); color: #9eb3bf; font-size: 12px; line-height: 1.25; }
+.run-difficulty-stats b { flex: none; color: #eaf9ff; white-space: nowrap; }
+.run-difficulty-stats .is-reward { color: #e9bd67; }
+.run-difficulty-stats .is-reward b { color: #ffd777; }
+.run-difficulty-card > em { display: block; margin-top: 20px; color: #7893a2; font-size: 12px; font-style: normal; line-height: 1.4; }
+.run-difficulty-card.is-locked { filter: saturate(.35); opacity: .58; cursor: not-allowed; }
+.run-summary-item--mode .summary-value { display: flex; flex-direction: column; }
+.run-summary-item--mode small { color: #ffd47c; font-size: .68em; font-weight: 700; }
+
+.run-emblem { display: block; flex: none; inline-size: var(--run-emblem-size, 72px); aspect-ratio: 1; object-fit: contain; }
+html[data-graphics="remaster"] .run-mode-card {
+  --run-emblem-size: clamp(72px, 8vw, 106px);
+  gap: 10px;
+}
+html[data-graphics="remaster"] .run-mode-card::after { content: none; }
+html[data-graphics="remaster"] .run-mode-card__copy span { min-height: 0; }
+html[data-graphics="remaster"] .run-challenge-card {
+  --run-emblem-size: clamp(58px, 7vw, 82px);
+  display: grid;
+  grid-template-columns: var(--run-emblem-size) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 5px 9px;
+  align-items: start;
+  min-height: 0;
+  padding: clamp(11px, 1.65vw, 19px);
+}
+html[data-graphics="remaster"] .run-challenge-card > .run-emblem { grid-row: 1 / 3; align-self: center; }
+html[data-graphics="remaster"] .run-challenge-card > :is(strong,small) { grid-column: 2; overflow-wrap: anywhere; }
+html[data-graphics="remaster"] .run-challenge-card > strong { font-size: clamp(12px, 1.5vw, 17px); }
+html[data-graphics="remaster"] .run-challenge-card > em { grid-column: 1 / -1; padding-block-start: 5px; border-block-start: 1px solid var(--ri-line); }
+html[data-graphics="remaster"] .run-difficulty-card {
+  --run-emblem-size: clamp(58px, 7vw, 85px);
+  min-height: 0;
+}
+html[data-graphics="remaster"] :is(.run-mode-card,.run-difficulty-card,.run-challenge-card):enabled:is(:hover,:focus-visible) {
+  border-color: var(--ri-gold);
+  box-shadow: inset 0 0 13px #d69a5024;
+  transform: none;
+}
+html[data-graphics="remaster"] :is(.run-mode-card,.run-difficulty-card,.run-challenge-card):focus-visible {
+  outline: 2px solid var(--ri-gold);
+  outline-offset: -3px;
+}
+html[data-graphics="remaster"] :is(.run-difficulty-card,.run-challenge-card):disabled {
+  border-color: #786351;
+  filter: none;
+  opacity: 1;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+html[data-graphics="remaster"] .run-selector__panel button:disabled .run-emblem { filter: saturate(.65) brightness(.9); }
+.run-difficulty-heading { display: flex; align-items: center; gap: 9px; margin-block-end: 8px; }
+.run-difficulty-heading strong { display: block; font-size: clamp(14px, 2vw, 21px); }
+.run-difficulty-heading small { display: block; color: var(--ri-sub); font-size: 11px; }
+.run-selected-challenge:has(.run-emblem) {
+  --run-emblem-size: 48px;
+  padding: 6px 10px;
+  margin-block-end: 10px;
+  border-radius: 3px 8px;
+}
+.run-summary-context {
+  --run-emblem-size: 23px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+html[data-graphics="remaster"] .run-selector__head p:has(.run-selector-context__part) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.run-selector-context__part {
+  --run-emblem-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+html[data-graphics="remaster"] .run-selector__back { flex: none; white-space: nowrap; }
+
+@media (max-width: 760px), (max-height: 620px) and (orientation: landscape) {
+  html[data-graphics="remaster"] .run-mode-card {
+    --run-emblem-size: clamp(56px, 8vw, 74px);
+    display: grid;
+    grid-template-columns: var(--run-emblem-size) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: start;
+    min-height: 0;
+    padding: 12px;
+  }
+  html[data-graphics="remaster"] .run-mode-card__record { grid-column: 1 / -1; }
+  html[data-graphics="remaster"] .run-mode-card__copy strong { font-size: 16px; }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  html[data-graphics="remaster"] .run-difficulty-card { --run-emblem-size: 53px; }
+}
+@media (max-width: 480px) {
+  html[data-graphics="remaster"] .run-selector__kicker { font-size: 10px; letter-spacing: .075em; }
+  html[data-graphics="remaster"] .run-selector__kicker span + span::before { padding-inline: .25rem; }
+  html[data-graphics="remaster"] .run-selector__head h2 { font-size: clamp(17px, 5.6vw, 23px); letter-spacing: .02em; }
+  html[data-graphics="remaster"] .run-difficulty-stats { grid-template-columns: 1fr; gap: 6px; }
+  html[data-graphics="remaster"] .run-difficulty-stats span { gap: 5px; }
+  html[data-graphics="remaster"] .run-difficulty-stats .is-reward { grid-column: auto; }
+  html[data-graphics="remaster"] .run-difficulty-card > em { margin-block-start: 10px; }
+}
+
+html[data-graphics="classic"] .run-selector { --run-accent: #efbd67; color: #fff7e6; }
+html[data-graphics="classic"] .run-selector__panel { border-color: rgba(217,167,89,.54); border-radius: 8px; background: linear-gradient(145deg, rgba(49,39,28,.99), rgba(18,16,14,.99)); box-shadow: 0 24px 70px rgba(0,0,0,.75), inset 0 0 0 2px rgba(255,221,157,.04); }
+html[data-graphics="classic"] .run-selector__panel::before { background: radial-gradient(circle at 20% 0, rgba(229,177,89,.11), transparent 34%); }
+html[data-graphics="classic"] .run-selector__kicker, html[data-graphics="classic"] .run-mode-card__copy em { color: #efbd67; }
+html[data-graphics="classic"] .run-mode-card, html[data-graphics="classic"] .run-difficulty-card, html[data-graphics="classic"] .run-challenge-card { border-radius: 6px; border-color: rgba(211,174,112,.25); background: linear-gradient(145deg, rgba(62,49,34,.88), rgba(25,21,17,.95)); }
+html[data-graphics="classic"] .run-mode-card:hover, html[data-graphics="classic"] .run-difficulty-card:not([disabled]):hover, html[data-graphics="classic"] .run-challenge-card:hover { border-color: #e3b562; }
+
+@media (max-width: 760px) {
+  .run-selector { padding: 6px; }
+  .run-selector__panel { max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); border-radius: 13px; }
+  .run-selector__head { padding: 16px 17px 12px; }
+  .run-selector__head h2 { font-size: 22px; }
+  .run-selector__head p { font-size: 12px; }
+  .run-selector__close { width: 36px; height: 36px; }
+  .run-selector__content { padding: 15px 17px 20px; }
+  .run-selector__footer { padding: 10px 17px; }
+  .run-selector__save-note { display: none; }
+  .run-mode-grid, .run-difficulty-grid, .run-challenge-grid { grid-template-columns: 1fr; }
+  .run-mode-card { min-height: 175px; padding: 17px; }
+  .run-mode-card__icon { width: 44px; height: 44px; margin-bottom: 10px; font-size: 20px; }
+  .run-mode-card__copy span { min-height: 0; }
+  .run-difficulty-card { min-height: 0; padding: 17px; }
+  .run-difficulty-card > strong { padding-bottom: 13px; }
+  .run-challenge-card { min-height: 150px; padding: 17px; }
+}
+
+@media (max-height: 620px) and (orientation: landscape) {
+  .run-selector { padding: 5px; }
+  .run-selector__panel { max-height: calc(100vh - 10px); max-height: calc(100dvh - 10px); }
+  .run-selector__head { padding: 10px 18px 8px; }
+  .run-selector__head h2 { margin: 2px 0; font-size: 22px; }
+  .run-selector__head p, .run-selector__save-note { display: none; }
+  .run-selector__content { padding: 12px 18px; }
+  .run-selector__footer { padding: 7px 18px; }
+  .run-mode-card { min-height: 180px; padding: 15px; }
+  .run-mode-card__icon { width: 42px; height: 42px; margin-bottom: 8px; }
+  .run-mode-card__copy span { min-height: 42px; font-size: 12px; }
+  .run-difficulty-card { min-height: 250px; padding: 15px; }
+  .run-difficulty-card > strong { padding: 4px 38px 10px 0; font-size: 17px; }
+  .run-difficulty-stats { gap: 4px; }
+  .run-difficulty-stats span { padding-bottom: 3px; }
+  .run-difficulty-card > em { margin-top: 8px; }
+  .run-challenge-card { min-height: 165px; padding: 15px; }
+}
+.run-location-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.run-location-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 14px;
+  text-align: left;
+  color: #eef9ff;
+  background: #101e2a;
+  border: 1px solid #536474;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.run-location-card:not(:disabled):is(:hover, :focus-visible) {
+  border-color: var(--location-accent);
+  outline: 1px solid var(--location-accent);
+}
+.run-location-card:disabled { opacity: .73; cursor: not-allowed; }
+.run-location-card__preview {
+  height: clamp(62px, 12vh, 132px);
+  border: 1px solid var(--location-accent);
+  border-radius: 7px;
+  background-color: #132d40;
+}
+.run-location-card--original span.run-location-card__preview {
+  background: linear-gradient(0deg,#101d32a0,#172d4510), url("../assets/ui/loading-story.webp") center 48% / cover;
+}
+.run-location-card--factory span.run-location-card__preview {
+  background: repeating-linear-gradient(90deg, transparent 0 11%, #231c1c 11% 13%),
+    repeating-linear-gradient(0deg, #43342e 0 25%, #934c32 25% 29%, #252326 29% 42%);
+}
+.run-location-card--ice span.run-location-card__preview {
+  background: repeating-linear-gradient(128deg, transparent 0 16%, #baf2ff75 16% 17%, transparent 17% 30%),
+    linear-gradient(150deg,#265067,#b7dce7,#3f718c);
+}
+.run-location-card--rift span.run-location-card__preview {
+  background: repeating-conic-gradient(from 25deg at 56% 65%, #21182f 0 12deg, #8e54ab 14deg 16deg, #492960 18deg 26deg);
+}
+.run-location-card strong { color: var(--location-accent); font-size: 17px; }
+.run-location-card span:not(.run-location-card__preview) { color: #c4d2da; font-size: 13px; }
+.run-location-card img.run-location-card__preview { width: 100%; object-fit: cover; object-position: center; }
+.run-location-card small { margin-top: auto; color: #e2e8eb; }
+.run-location-card em { color: #b4c3ce; font-size: 12px; font-style: normal; }
+html[data-graphics="classic"] .run-location-card { background: #2a231c; border-radius: 6px; }
+@media (max-width: 850px) {
+  .run-location-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 370px) {
+  .run-location-grid { grid-template-columns: 1fr; }
+}

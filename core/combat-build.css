@@ -1,0 +1,34 @@
+.combat-card-tools {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin: 4px 0 8px;
+}
+.combat-card-tools[hidden] { display: none; }
+.combat-card-tools button { min-height: 34px; padding: 4px 12px; }
+.combat-card-tools button span { color: #ffe8ac; font-variant-numeric: tabular-nums; }
+.combat-card-tools button:disabled { opacity: .43; cursor: default; }
+.combat-card-tools button[aria-pressed="true"], .upgrade-modal.is-ban-mode .upgrade-card {
+  outline: 1px solid #ffab76;
+}
+.combat-card-tools small { flex: 0 0 100%; color: #ffd2ad; text-align: center; }
+.upgrade-card.upgrade-card--evolution {
+  --card-accent-rgb: 255, 202, 111;
+  border: 2px solid #ffc96d;
+  background: linear-gradient(155deg, #442e20, #101829 55%);
+  box-shadow: inset 0 0 24px #ffc66a36, 0 4px 16px #21100b8a;
+}
+.upgrade-card--evolution .upgrade-card-rarity { color: #ffeaab; }
+.weapon-chip-icon--shield { background-image: url("../assets/ui/upgrades/guardian-bastion.webp"); }
+.weapon-chip[data-evolved="true"] img.weapon-chip-icon { object-fit: contain; background: none; }
+.run-summary-item--evolutions::before { content: "✦"; }
+
+@media (max-width: 900px), (max-height: 620px) {
+  .combat-card-tools { gap: 4px 7px; margin: 2px 0 5px; }
+  .combat-card-tools button { min-height: 32px; font-size: 11px; }
+  body.mobile-device.mobile-run-active .upgrade-panel.is-level-up:has(.combat-card-tools:not([hidden])) {
+    overflow-y: auto;
+  }
+}

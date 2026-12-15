@@ -1,0 +1,56 @@
+html[data-graphics="remaster"] .run-activity {
+  position: absolute;
+  display: grid;
+  gap: 5px;
+  z-index: 8;
+  inset: max(var(--activity-top, 155px), env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto;
+  width: min(290px, 36%);
+  pointer-events: none;
+  color: #e9f8ff;
+  font: 600 12px/1.35 "Segoe UI", system-ui, sans-serif;
+}
+.run-activity[hidden], .run-activity [hidden] { display: none !important; }
+.run-activity__body, .run-activity__notice {
+  padding: 8px 11px;
+  border: 1px solid #6ecbe65c;
+  border-inline-start: 2px solid #75e2ff;
+  border-radius: 5px 11px 5px 5px;
+  background: linear-gradient(110deg, #102637f2, #071321e8);
+  box-shadow: 0 4px 12px #02070c55;
+}
+.run-activity__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.run-activity__title { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.run-activity__title strong { min-width: 0; }
+.run-activity__icon, .run-activity__notice-icon { display: block; flex: none; object-fit: contain; }
+.run-activity__head strong { color: #9eeaff; font-size: 13px; }
+.run-activity__head time { color: #fff3cc; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.run-activity__condition { margin: 3px 0 5px; }
+.run-activity progress { appearance: none; display: block; width: 100%; height: 3px; border: 0; background: #294252; }
+.run-activity progress::-webkit-progress-bar { background: #294252; }
+.run-activity progress::-webkit-progress-value { background: #72dcff; }
+.run-activity progress::-moz-progress-bar { background: #72dcff; }
+.run-activity.is-danger .run-activity__body { border-inline-start-color: #ff9f70; }
+.run-activity.is-danger strong { color: #ffc09e; }
+.run-activity.is-benefit .run-activity__body { border-inline-start-color: #78ccbd; }
+.run-activity.is-benefit strong { color: #b7ecdf; }
+.run-activity__notice-icon { width: 24px; height: 24px; }
+.run-activity__notice { display: flex; align-items: center; gap: 6px; color: #ffe0a2; }
+.run-activity__notice span { min-width: 0; }
+
+@media (max-width: 900px), (max-height: 620px) {
+  html[data-graphics="remaster"] .run-activity {
+    inset-block-start: max(var(--activity-top, 52px), env(safe-area-inset-top));
+    inset-inline-end: max(6px, env(safe-area-inset-right));
+    width: min(206px, 36%);
+    font-size: 10px;
+  }
+  .run-activity__body, .run-activity__notice { padding: 4px 6px; }
+  .run-activity__head strong { font-size: 11px; }
+  .run-activity__icon { width: 23px; height: 23px; }
+  .run-activity__notice-icon { width: 21px; height: 21px; }
+}
+
+.run-activity__curse, .run-activity__bonus { padding: 6px 9px; overflow-wrap: anywhere; }
+.run-activity__curse { border-inline-start: 3px solid #ff5473; background: #211019eb; color: #ffe0e8; }
+.run-activity__curse strong { color: #ff8299; }
+.run-activity__bonus { justify-self: end; border: 1px solid #ffd57a; border-radius: 6px; background: #181511eb; color: #ffd57a; }

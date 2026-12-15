@@ -1,0 +1,179 @@
+html.echo-phone, .echo-phone body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.echo-phone body { padding: 0; }
+
+.echo-phone .echo-rotation-blocked { visibility: hidden; }
+.echo-phone .rotate-device-prompt { z-index: 10000; }
+
+.echo-phone body.app-loading .rotate-device-prompt { display: none; }
+
+.echo-phone .classic-phone-menu[hidden],
+.echo-phone .classic-phone-menu [hidden] { display: none !important; }
+
+.echo-phone #startScreen .start-screen-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  place-items: center;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  transform: none !important;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow: auto;
+}
+
+.echo-phone #startScreen .start-screen-panel {
+  width: min(460px, 100%) !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: clamp(8px, 3vh, 18px) !important;
+  margin: auto !important;
+  transform: none !important;
+}
+
+.echo-phone #startScreen .start-screen-title {
+  font-size: clamp(24px, 6vmin, 42px) !important;
+  margin-block: 0 clamp(10px, 3vh, 22px) !important;
+}
+
+.echo-phone #startScreen :is(.start-screen-side, .updates-panel, .start-screen-text,
+.start-screen-stats, .start-class-preview, .start-screen-controls, .start-controls-help,
+.menu-orientation-tip, .start-screen-utilities, .classic-remaster-switch,
+.archive-menu-links, .start-missions-button) { display: none !important; }
+
+.echo-phone #startScreen .start-screen-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+.echo-phone #startScreen .start-screen-actions > :not(#startRunButton, .echo-phone-extras) {
+  display: none !important;
+}
+
+.echo-phone #startScreen.echo-extras-open .start-screen-actions > :is(#shopButton,#classUpgradesButton,#languageToggleButton) {
+  display: inline-flex !important;
+}
+
+.echo-phone #startScreen.echo-extras-open .classic-remaster-switch {
+  display: flex !important;
+  position: absolute !important;
+  top: max(6px, env(safe-area-inset-top)) !important;
+  right: max(8px, env(safe-area-inset-right)) !important;
+  bottom: auto !important;
+  left: auto !important;
+  transform: none !important;
+}
+.echo-phone #startScreen .classic-remaster-switch :is(span,small) { display: none !important; }
+
+.echo-phone #startScreen :is(#startRunButton,.echo-phone-extras,#shopButton,#classUpgradesButton,#languageToggleButton) {
+  min-height: 44px !important;
+  max-height: none !important;
+  width: min(230px, 100%) !important;
+  margin: 0 !important;
+  font-size: 15px !important;
+}
+
+html.echo-phone[data-graphics="classic"] .app-shell,
+html.echo-phone[data-graphics="classic"] .game-shell {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+}
+
+html.echo-phone[data-graphics="classic"] .app-shell > .hud {
+  display: none;
+}
+
+html.echo-phone[data-graphics="classic"] .classic-touch-controls {
+  z-index: 20;
+}
+
+.echo-phone .classic-phone-menu {
+  position: absolute;
+  z-index: 32;
+  left: max(8px, env(safe-area-inset-left));
+  top: max(8px, env(safe-area-inset-top));
+  width: min(215px, 55vw);
+  pointer-events: none;
+}
+
+.echo-phone .classic-phone-menu button {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid #498da6;
+  border-radius: 8px;
+  color: #e8faff;
+  background: #102b3c;
+  font: 700 14px/1.2 system-ui, sans-serif;
+  pointer-events: auto;
+}
+
+.echo-phone .classic-phone-menu .classic-phone-menu-toggle {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  font-size: 23px;
+}
+
+.echo-phone .classic-phone-menu-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px;
+  max-height: calc(100dvh - 78px - env(safe-area-inset-bottom));
+  overflow: auto;
+  border-radius: 10px;
+  background: #061623f5;
+  pointer-events: auto;
+}
+
+.echo-phone .classic-phone-menu-actions [data-phone-action="confirm"] {
+  border-color: #db7763;
+  background: #522424;
+}
+
+.echo-phone:has(:is(#setModal,#shopModal,#upgradeModal):not(.hidden),.build-builder-overlay) .classic-phone-menu {
+  visibility: hidden;
+}
+
+.echo-phone .classic-touch-controls .mobile-special-button {
+  font-size: clamp(8px, 2vmin, 10px);
+  overflow-wrap: anywhere;
+}
+
+.echo-phone :is(.set-modal-card, .build-builder-card, .shop-card, .daily-reward-card, .revive-card, .class-meta-card, .game-over-card) {
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+
+.echo-phone[data-graphics="remaster"] body.mobile-run-active .hud-mobile-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+.echo-phone[data-graphics="remaster"] body.mobile-run-active > .app-shell > .hud.is-mobile-collapsed {
+  width: 52px;
+  height: 52px;
+}
+
+.echo-phone[data-graphics="remaster"] #startScreen.echo-extras-open .start-screen-utilities {
+  display: flex !important;
+  justify-content: center;
+  gap: 6px;
+}
+.echo-phone[data-graphics="remaster"] #startScreen.echo-extras-open .start-screen-utilities > :not(#graphicsModeToggle,#languageToggleButton) {
+  display: none !important;
+}

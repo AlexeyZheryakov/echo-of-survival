@@ -1,0 +1,82 @@
+.loading-screen {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  background:
+    linear-gradient(0deg, #060d18 0%, #060d18a8 18%, transparent 52%),
+    url("./assets/ui/loading-story.webp") center center / cover no-repeat,
+    #141922;
+  color: #edf9ff;
+}
+
+.loading-screen[hidden],
+body.app-loading::before {
+  display: none;
+}
+
+.loading-screen-panel {
+  box-sizing: border-box;
+  width: min(100%, 680px);
+  max-width: 680px;
+  min-width: 0;
+  padding: 14px clamp(14px, 3vw, 26px) 18px;
+  border: 1px solid #3e678c;
+  border-bottom-color: #5daecd;
+  border-radius: 6px;
+  background: linear-gradient(155deg, #142945ed, #090f1cf5 72%);
+  box-shadow: inset 0 1px #7cbcee3f, 0 6px 26px #000b;
+}
+
+.loading-screen-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.loading-screen-heading h1 {
+  margin: 0;
+  font: 800 clamp(16px, 2.4vw, 25px)/1.18 Georgia, serif;
+}
+
+#loadingPercent {
+  flex: none;
+  color: #99eafa;
+  font: 750 15px/1 "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#loadingProgress {
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  background: #172f49;
+  accent-color: #42c8ee;
+}
+
+#loadingProgress::-webkit-progress-bar {
+  background: #172f49;
+}
+
+#loadingProgress::-webkit-progress-value {
+  background: linear-gradient(90deg, #2067be, #42c8ee 75%, #a8f4ff);
+}
+
+#loadingProgress::-moz-progress-bar {
+  background: linear-gradient(90deg, #2067be, #42c8ee 75%, #a8f4ff);
+}
+

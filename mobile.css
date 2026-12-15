@@ -1,0 +1,1220 @@
+/* Mobile presentation and touch controls. Desktop layout is intentionally untouched. */
+body.mobile-device {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+body.mobile-device button,
+body.mobile-device [role="button"] {
+  touch-action: manipulation;
+}
+
+body.mobile-device #gameCanvas.mobile-touch-active {
+  touch-action: none;
+  cursor: default;
+}
+
+.hud-mobile-toggle,
+.upgrade-card-mobile-label {
+  display: none;
+}
+
+.mobile-touch-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mobile-touch-controls.hidden {
+  display: none;
+}
+
+.virtual-joystick {
+  --joystick-size: clamp(92px, 24vmin, 116px);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--joystick-size);
+  height: var(--joystick-size);
+  margin: calc(var(--joystick-size) / -2) 0 0 calc(var(--joystick-size) / -2);
+  border: 1px solid rgba(92, 229, 255, 0.42);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.76);
+  background:
+    radial-gradient(circle, rgba(72, 220, 255, 0.08) 0 30%, transparent 31%),
+    radial-gradient(circle, rgba(8, 22, 36, 0.65), rgba(4, 10, 18, 0.35) 68%, transparent 70%);
+  box-shadow: 0 0 0 7px rgba(48, 207, 244, 0.05), inset 0 0 25px rgba(69, 218, 255, 0.12), 0 0 32px rgba(22, 184, 226, 0.12);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.virtual-joystick.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.virtual-joystick-ring {
+  position: absolute;
+  inset: 13%;
+  border: 1px dashed rgba(112, 235, 255, 0.32);
+  border-radius: 50%;
+}
+
+.virtual-joystick-ring::before,
+.virtual-joystick-ring::after {
+  content: "";
+  position: absolute;
+  background: rgba(105, 231, 255, 0.26);
+}
+
+.virtual-joystick-ring::before {
+  top: 50%;
+  left: -9%;
+  right: -9%;
+  height: 1px;
+}
+
+.virtual-joystick-ring::after {
+  top: -9%;
+  bottom: -9%;
+  left: 50%;
+  width: 1px;
+}
+
+.virtual-joystick-knob {
+  --joystick-x: 0px;
+  --joystick-y: 0px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42%;
+  height: 42%;
+  border: 1px solid rgba(152, 244, 255, 0.72);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #baf8ff, #39bddd 28%, #0d5570 72%);
+  box-shadow: 0 0 20px rgba(69, 222, 255, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.4);
+  transform: translate(calc(-50% + var(--joystick-x)), calc(-50% + var(--joystick-y)));
+}
+
+.mobile-special-button {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: clamp(66px, 18vmin, 84px);
+  height: clamp(66px, 18vmin, 84px);
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  padding: 7px;
+  border: 1px solid rgba(109, 226, 255, 0.62);
+  border-radius: 50%;
+  color: #eefdff;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(87, 226, 255, 0.38), transparent 38%),
+    linear-gradient(155deg, rgba(15, 79, 108, 0.94), rgba(5, 24, 39, 0.98));
+  box-shadow: 0 0 0 6px rgba(62, 207, 241, 0.08), 0 8px 24px rgba(0, 0, 0, 0.44), inset 0 1px rgba(255, 255, 255, 0.24);
+  font: 800 clamp(8px, 2vmin, 10px)/1 "Segoe UI", sans-serif;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+
+.mobile-special-button__icon {
+  color: #8eeeff;
+  font-size: clamp(22px, 6vmin, 30px);
+  line-height: 0.9;
+  text-shadow: 0 0 12px #48dfff;
+}
+
+.mobile-special-button.is-pressed {
+  transform: scale(0.9);
+  filter: brightness(1.25);
+}
+
+.mobile-special-button.is-unavailable {
+  opacity: 0.54;
+  filter: grayscale(0.45) saturate(0.65);
+  box-shadow: 0 0 0 4px rgba(62, 207, 241, 0.05), 0 6px 18px rgba(0, 0, 0, 0.34);
+}
+
+.mobile-special-button:disabled {
+  cursor: default;
+}
+
+.rotate-device-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background:
+    radial-gradient(circle at 50% 46%, rgba(42, 200, 243, 0.19), transparent 40%),
+    linear-gradient(180deg, rgba(3, 10, 18, 0.97), rgba(1, 6, 12, 0.99));
+}
+
+.rotate-device-prompt.hidden {
+  display: none;
+}
+
+.rotate-device-card {
+  width: min(100%, 390px);
+  padding: 28px 22px 24px;
+  border: 1px solid rgba(92, 224, 255, 0.26);
+  border-radius: 9px 28px 9px 28px;
+  text-align: center;
+  background: linear-gradient(155deg, rgba(13, 31, 48, 0.96), rgba(4, 12, 22, 0.98));
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58), inset 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.rotate-device-icon {
+  position: relative;
+  width: 102px;
+  height: 102px;
+  margin: 0 auto 17px;
+  border: 1px dashed rgba(96, 228, 255, 0.36);
+  border-radius: 50%;
+}
+
+.rotate-device-icon::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 2px solid rgba(84, 224, 255, 0.7);
+  border-right-color: transparent;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 8px rgba(64, 220, 255, 0.5));
+  animation: mobile-rotate-hint 1.8s ease-in-out infinite;
+}
+
+.rotate-device-icon::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 45px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 10px solid #67e4ff;
+}
+
+.rotate-device-icon span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 58px;
+  border: 2px solid #e9fbff;
+  border-radius: 7px;
+  box-shadow: 0 0 15px rgba(70, 219, 255, 0.3);
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.rotate-device-icon span::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #78e8ff;
+  transform: translateX(-50%);
+}
+
+.rotate-device-kicker {
+  color: #63dff8;
+  font: 900 9px/1 Arial, sans-serif;
+  letter-spacing: 0.2em;
+}
+
+.rotate-device-card h2 {
+  margin: 9px 0 8px;
+  color: #f4fcff;
+  font-size: clamp(27px, 8vw, 38px);
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(67, 218, 255, 0.3);
+}
+
+.rotate-device-card p {
+  margin: 0;
+  color: rgba(214, 232, 244, 0.72);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@keyframes mobile-rotate-hint {
+  0%, 100% { transform: rotate(-25deg); opacity: 0.65; }
+  50% { transform: rotate(40deg); opacity: 1; }
+}
+
+/* Portrait-first menu flow: primary actions first, supporting panels below. */
+body.mobile-device.mobile-menu-mode {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+}
+
+body.mobile-device.mobile-menu-mode .app-shell,
+body.mobile-device.mobile-menu-mode .game-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+  transform: none;
+}
+
+body.mobile-device.mobile-menu-mode .game-shell {
+  left: 0;
+  top: 0;
+}
+
+body.mobile-device.mobile-menu-mode > .app-shell > .hud {
+  display: none !important;
+}
+
+body.mobile-device.mobile-menu-mode .start-screen {
+  align-items: flex-start;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.mobile-device.mobile-menu-mode .start-screen-layout {
+  width: min(100%, 620px);
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 0;
+  margin: 0 auto;
+}
+
+body.mobile-device.mobile-menu-mode .start-screen-panel,
+body.mobile-device.mobile-menu-mode .start-screen-side {
+  width: 100%;
+  max-width: none;
+}
+
+body.mobile-device.mobile-menu-mode .start-screen-panel {
+  order: 1;
+  max-height: none;
+  overflow: visible;
+}
+
+body.mobile-device.mobile-menu-mode .start-screen-side {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+body.mobile-device.mobile-menu-mode .start-screen-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+body.mobile-device.mobile-menu-mode .start-screen-actions > * {
+  grid-column: 1 !important;
+  width: 100%;
+}
+
+body.mobile-device.mobile-menu-mode .leaderboard-card--embedded {
+  max-height: 430px;
+}
+
+body.mobile-device.mobile-menu-mode .upgrade-modal,
+body.mobile-device.mobile-menu-mode .game-over-panel,
+body.mobile-device.mobile-menu-mode .revive-panel,
+body.mobile-device.mobile-menu-mode .daily-reward-panel,
+body.mobile-device.mobile-menu-mode .loot-popup-panel,
+body.mobile-device.mobile-menu-mode .shop-modal,
+body.mobile-device.mobile-menu-mode .our-games-modal,
+body.mobile-device.mobile-menu-mode .set-modal {
+  align-items: flex-start;
+  padding: max(7px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left));
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.mobile-device.mobile-menu-mode .upgrade-panel.is-build-selection,
+body.mobile-device.mobile-menu-mode .class-meta-card {
+  width: min(100%, 600px);
+  max-height: none;
+  margin: auto;
+  overflow: visible;
+}
+
+body.mobile-device.mobile-menu-mode .upgrade-options.build-selection-grid {
+  grid-template-columns: 1fr;
+}
+
+body.mobile-device.mobile-menu-mode .upgrade-button.class-choice {
+  min-height: 126px;
+}
+
+body.mobile-device.mobile-menu-mode .game-over-card,
+body.mobile-device.mobile-menu-mode .revive-card,
+body.mobile-device.mobile-menu-mode .daily-reward-card,
+body.mobile-device.mobile-menu-mode .loot-popup-card,
+body.mobile-device.mobile-menu-mode .shop-card,
+body.mobile-device.mobile-menu-mode .our-games-dialog,
+body.mobile-device.mobile-menu-mode .set-modal-card {
+  width: min(100%, 620px);
+  max-height: none;
+  margin: auto;
+  overflow: visible;
+}
+
+body.mobile-device.mobile-menu-mode .game-over-card {
+  min-height: 100vh;
+  min-height: 100dvh;
+  border-radius: 0;
+}
+
+body.mobile-device.mobile-menu-mode .game-over-card .meta-upgrade-grid,
+body.mobile-device.mobile-menu-mode .class-meta-card .meta-upgrade-grid {
+  grid-template-columns: 1fr;
+}
+
+/* Actual combat is a compact landscape interface with the field occupying the screen. */
+@media (orientation: landscape) {
+  body.mobile-device.mobile-run-active,
+  body.mobile-device.mobile-run-active .app-shell,
+  body.mobile-device.mobile-run-active .game-shell {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    transform: none;
+  }
+
+  body.mobile-device.mobile-run-active .game-shell {
+    left: 0;
+    top: 0;
+  }
+
+  body.mobile-device.mobile-run-active #gameCanvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  body.mobile-device.mobile-run-active > .app-shell > .hud {
+    position: fixed;
+    z-index: 42;
+    top: max(5px, env(safe-area-inset-top));
+    bottom: auto;
+    left: max(5px, env(safe-area-inset-left));
+    right: auto;
+    width: clamp(168px, 23vw, 204px);
+    max-height: calc(100vh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
+    max-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 6px 14px 6px 14px;
+    overflow: hidden;
+    background: linear-gradient(155deg, rgba(6, 19, 31, 0.83), rgba(2, 8, 15, 0.79));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    backdrop-filter: none;
+    pointer-events: auto;
+  }
+
+  body.mobile-device.mobile-run-active:has(#upgradeModal:not(.hidden)) > .app-shell > .hud,
+  body.mobile-device.mobile-run-active:has(.build-builder-overlay) > .app-shell > .hud,
+  body.mobile-device.mobile-run-active:has(.revive-panel:not(.hidden)) > .app-shell > .hud,
+  body.mobile-device.mobile-run-active:has(.daily-reward-panel:not(.hidden)) > .app-shell > .hud,
+  body.mobile-device.mobile-run-active:has(#classMetaModal:not(.hidden)) > .app-shell > .hud,
+  body.mobile-device.mobile-run-active:has(.set-modal:not(.hidden)) > .app-shell > .hud,
+  body.mobile-device.mobile-run-active:has(.shop-modal:not(.hidden)) > .app-shell > .hud {
+    display: none !important;
+  }
+
+  body.mobile-device.mobile-run-active .hud-identity {
+    display: none;
+  }
+
+  body.mobile-device.mobile-run-active .hud-section {
+    grid-column: 1;
+    gap: 3px;
+    padding: 5px 6px;
+    border-radius: 5px 9px;
+    background: rgba(8, 23, 37, 0.64);
+  }
+
+  body.mobile-device.mobile-run-active .hud-row,
+  body.mobile-device.mobile-run-active .hud-row strong,
+  body.mobile-device.mobile-run-active .hud-row span:last-child {
+    font-size: 9px;
+    line-height: 1.05;
+  }
+
+  body.mobile-device.mobile-run-active .hud-class-row {
+    margin: -2px -2px 0;
+    padding: 4px 5px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-class-row span:last-child {
+    font-size: 10px;
+  }
+
+  body.mobile-device.mobile-run-active .hud .bar {
+    height: 5px;
+  }
+
+  body.mobile-device.mobile-run-active .berserk-ready-indicator,
+  body.mobile-device.mobile-run-active .class-ready-indicator {
+    margin-top: 1px;
+    padding: 3px 4px;
+    font-size: 7px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-section--run {
+    padding: 4px 5px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-run-primary {
+    gap: 4px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-run-metric {
+    min-height: 33px;
+    gap: 1px;
+    padding: 4px 5px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-run-metric strong {
+    font-size: 6px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-run-metric span {
+    font-size: 11px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-run-metric span::before {
+    margin-right: 3px;
+    font-size: 9px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-wave-row {
+    padding: 4px 5px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-wave-row strong,
+  body.mobile-device.mobile-run-active .hud-wave-row span {
+    font-size: 8px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-section--weapons {
+    display: block;
+    padding: 4px 5px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-title-row {
+    display: none;
+  }
+
+  body.mobile-device.mobile-run-active .hud-weapon-list {
+    display: flex;
+    gap: 4px;
+  }
+
+  body.mobile-device.mobile-run-active .weapon-chip {
+    width: 34px;
+    min-height: 31px;
+    flex: 1 1 0;
+    padding: 2px;
+    justify-content: center;
+  }
+
+  body.mobile-device.mobile-run-active .weapon-chip-icon,
+  body.mobile-device.mobile-run-active .weapon-chip .weapon-chip-icon {
+    width: 27px;
+    height: 27px;
+    flex-basis: 27px;
+  }
+
+  body.mobile-device.mobile-run-active .weapon-chip-label {
+    display: none;
+  }
+
+  body.mobile-device.mobile-run-active .hud-controls {
+    gap: 4px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-controls .hud-sound-button,
+  body.mobile-device.mobile-run-active .hud-finish-button {
+    min-height: 28px;
+    padding: 4px 5px;
+    border-radius: 5px 8px;
+    font-size: 8px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-feature-controls {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-feature-button {
+    grid-template-columns: 25px minmax(0, 1fr);
+    min-height: 33px;
+    gap: 4px;
+    padding: 3px 4px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-feature-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-feature-copy strong {
+    font-size: 7px;
+    white-space: normal;
+  }
+
+  body.mobile-device.mobile-run-active .hud-feature-copy small,
+  body.mobile-device.mobile-run-active .hud-feature-badge {
+    display: none;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-modal,
+  body.mobile-device.mobile-run-active .daily-reward-panel,
+  body.mobile-device.mobile-run-active .loot-popup-panel,
+  body.mobile-device.mobile-run-active .set-modal,
+  body.mobile-device.mobile-run-active .shop-modal {
+    z-index: 100;
+  }
+
+  body.mobile-device.mobile-run-active .set-modal {
+    align-items: center;
+    padding: 6px;
+    overflow: hidden;
+  }
+
+  body.mobile-device.mobile-run-active .set-modal-card {
+    width: min(720px, calc(100vw - 12px));
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    overflow-y: auto;
+  }
+
+  body.mobile-device.mobile-run-active .set-modal-close {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+
+  body.mobile-device.mobile-run-active .set-modal-title {
+    font-size: 15px;
+  }
+
+  body.mobile-device.mobile-run-active .set-modal-count {
+    margin-bottom: 6px;
+    padding: 2px 8px;
+    font-size: 10px;
+  }
+
+  body.mobile-device.mobile-run-active .set-modal-equipment {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+
+  body.mobile-device.mobile-run-active .set-eq-slot {
+    grid-column: auto;
+    grid-row: auto;
+    width: 72px;
+    height: 68px;
+    border-radius: 9px;
+  }
+
+  body.mobile-device.mobile-run-active .set-eq-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  body.mobile-device.mobile-run-active .set-eq-name {
+    font-size: 9px;
+  }
+
+  body.mobile-device.mobile-run-active .set-modal-bar {
+    margin-bottom: 5px;
+  }
+
+  body.mobile-device.mobile-run-active .set-bonus-line {
+    gap: 6px;
+    padding: 3px 0;
+    font-size: 10px;
+  }
+
+  body.mobile-device.mobile-run-active .set-bonus-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  body.mobile-device.mobile-run-active .set-bonus-tag {
+    font-size: 9px;
+  }
+
+  body.mobile-device.mobile-run-active .build-builder-overlay {
+    align-items: center;
+    padding: 6px;
+    overflow: hidden;
+  }
+
+  body.mobile-device.mobile-run-active .build-builder-card {
+    width: min(820px, calc(100vw - 12px));
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  body.mobile-device.mobile-run-active .build-builder-card h2 {
+    font-size: 15px;
+  }
+
+  body.mobile-device.mobile-run-active .build-builder-count {
+    margin-bottom: 3px;
+    padding: 2px 8px;
+    font-size: 10px;
+  }
+
+  body.mobile-device.mobile-run-active .build-builder-hint {
+    margin-bottom: 6px;
+    font-size: 9px;
+  }
+
+  body.mobile-device.mobile-run-active .build-builder-sections {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body.mobile-device.mobile-run-active .build-class-section {
+    min-width: 0;
+    margin-bottom: 0;
+    border-radius: 7px;
+  }
+
+  body.mobile-device.mobile-run-active .build-class-head {
+    padding: 5px 7px;
+    font-size: 9px;
+  }
+
+  body.mobile-device.mobile-run-active .build-class-subhead,
+  body.mobile-device.mobile-run-active .build-weapon-desc {
+    display: none;
+  }
+
+  body.mobile-device.mobile-run-active .build-weapon-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 5px;
+    min-height: 27px;
+    padding: 4px 6px;
+  }
+
+  body.mobile-device.mobile-run-active .build-weapon-toggle {
+    width: 28px;
+    height: 16px;
+  }
+
+  body.mobile-device.mobile-run-active .build-weapon-circle {
+    width: 10px;
+    height: 10px;
+  }
+
+  body.mobile-device.mobile-run-active .build-weapon-circle.is-on {
+    left: 15px;
+  }
+
+  body.mobile-device.mobile-run-active .build-weapon-name {
+    width: auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.mobile-device.mobile-run-active .build-builder-confirm {
+    min-height: 30px;
+    margin-top: 6px;
+    padding: 7px;
+    font-size: 11px;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-panel.is-level-up {
+    width: calc(100vw - 8px);
+    max-height: calc(100vh - 8px);
+    max-height: calc(100dvh - 8px);
+  }
+}
+
+@media (orientation: landscape) {
+  body.mobile-device.mobile-run-active > .app-shell > .hud {
+    width: clamp(174px, 23vw, 204px);
+    max-height: calc(100vh - 10px);
+    max-height: calc(100dvh - 10px);
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 6px;
+    overflow: visible;
+  }
+
+  body.mobile-device.mobile-run-active .hud-mobile-toggle {
+    position: relative;
+    z-index: 3;
+    justify-self: end;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(91, 225, 255, 0.42);
+    border-radius: 7px 11px 7px 11px;
+    color: #eafcff;
+    background: linear-gradient(145deg, rgba(24, 91, 119, 0.96), rgba(5, 24, 38, 0.98));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), 0 0 13px rgba(69, 218, 255, 0.13);
+    font: 900 21px/1 Arial, sans-serif;
+  }
+
+  body.mobile-device.mobile-run-active .hud-identity,
+  body.mobile-device.mobile-run-active .hud-section--vitals,
+  body.mobile-device.mobile-run-active .hud-section--run,
+  body.mobile-device.mobile-run-active .hud-section--weapons {
+    display: none !important;
+  }
+
+  body.mobile-device.mobile-run-active .hud-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-controls .hud-sound-button,
+  body.mobile-device.mobile-run-active .hud-finish-button {
+    min-height: 36px;
+    padding: 6px 7px;
+    font-size: 9px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-feature-controls {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-feature-button.is-locked,
+  body.mobile-device.mobile-run-active .hud-feature-button.is-unavailable {
+    display: none;
+  }
+
+  body.mobile-device.mobile-run-active .hud-feature-button {
+    min-height: 42px;
+  }
+
+  body.mobile-device.mobile-run-active .hud-finish-button {
+    width: 100%;
+  }
+
+  body.mobile-device.mobile-run-active > .app-shell > .hud.is-mobile-collapsed {
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    padding: 3px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  body.mobile-device.mobile-run-active > .app-shell > .hud.is-mobile-collapsed > :not(.hud-mobile-toggle) {
+    display: none !important;
+  }
+
+  body.mobile-device.mobile-run-active > .app-shell > .hud.is-mobile-collapsed .hud-mobile-toggle {
+    justify-self: center;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-modal:has(.upgrade-panel.is-level-up) {
+    padding: 4px;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-panel.is-level-up {
+    width: calc(100vw - 8px);
+    max-width: none;
+    height: calc(100vh - 8px);
+    height: calc(100dvh - 8px);
+    max-height: none;
+    padding: 7px 10px 9px;
+    overflow: hidden;
+    border-radius: 13px;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-panel.is-level-up .upgrade-modal-header {
+    margin-bottom: 3px;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-panel.is-level-up .upgrade-modal-header h2 {
+    font-size: clamp(19px, 5.5vmin, 25px);
+    line-height: 1;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-panel.is-level-up > p,
+  body.mobile-device.mobile-run-active .upgrade-panel.is-level-up > .set-button-inline,
+  body.mobile-device.mobile-run-active .upgrade-panel.is-level-up > .cross-class-toggle {
+    display: none !important;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-options.upgrade-card-grid {
+    height: calc(100vh - 54px);
+    height: calc(100dvh - 54px);
+    min-height: 0;
+    margin-top: 3px;
+    gap: clamp(6px, 1.2vw, 11px);
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-button.upgrade-card {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    grid-template-rows: minmax(0, 1fr) 52px;
+    gap: 5px;
+    padding: 8px;
+    border-radius: 15px;
+  }
+
+  html:not([data-graphics="remaster"]) body.mobile-device.mobile-run-active
+    :is(.upgrade-card-rarity,.upgrade-card-title,.upgrade-card-effect,.upgrade-card-description,
+        .upgrade-card-footer,.upgrade-card-scan,.upgrade-card-frame) {
+    display: none !important;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-card-visual {
+    width: min(100%, 47vmin);
+    max-width: 210px;
+    aspect-ratio: 1;
+    min-height: 0;
+    align-self: center;
+    justify-self: center;
+    border-radius: 50%;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-card-visual::before,
+  body.mobile-device.mobile-run-active .upgrade-card-visual::after {
+    display: none;
+  }
+
+  body.mobile-device.mobile-run-active .upgrade-card-mobile-label {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 4px;
+    border-top: 1px solid rgba(var(--card-accent-rgb), 0.3);
+    border-bottom: 1px solid rgba(var(--card-accent-rgb), 0.3);
+    color: #f8fdff;
+    background: linear-gradient(90deg, transparent, rgba(var(--card-accent-rgb), 0.14), transparent);
+    font-size: clamp(11px, 3.45vmin, 17px);
+    font-weight: 950;
+    line-height: 1.08;
+    text-align: center;
+    text-transform: uppercase;
+    text-shadow: 0 0 12px rgba(var(--card-accent-rgb), 0.46);
+  }
+
+  body.mobile-device.mobile-run-active .start-screen.leaderboard-open {
+    overflow: hidden;
+  }
+
+  body.mobile-device.mobile-run-active .start-screen.leaderboard-open .start-screen-layout {
+    position: relative;
+    z-index: 81;
+  }
+
+  body.mobile-device.mobile-run-active .start-screen.leaderboard-open .start-screen-panel,
+  body.mobile-device.mobile-run-active .start-screen.leaderboard-open .our-games-cta {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded {
+    position: fixed;
+    z-index: 82;
+    top: max(6px, env(safe-area-inset-top));
+    right: max(6px, env(safe-area-inset-right));
+    bottom: max(6px, env(safe-area-inset-bottom));
+    left: max(6px, env(safe-area-inset-left));
+    width: auto;
+    height: auto;
+    max-height: none;
+    padding: 0;
+    transform: none;
+    overflow: hidden;
+    border-radius: 8px 18px 8px 8px;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-head {
+    min-height: 58px;
+    padding: 10px 13px 7px;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-kicker,
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-head p,
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-live,
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-expand-button {
+    display: none;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-head h2 {
+    font-size: clamp(23px, 7vmin, 31px);
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-close {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    font-size: 23px;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-tabs {
+    min-height: 39px;
+    margin: 0;
+    padding: 4px 12px;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-tab {
+    min-height: 31px;
+    font-size: 10px;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-column-head {
+    padding: 4px 17px 5px;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-list {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    flex: 1;
+    padding: 0 10px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.mobile-device.mobile-run-active .leaderboard-card--embedded.is-expanded .leaderboard-row {
+    min-height: 38px;
+    padding: 4px 8px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  body.mobile-device.mobile-menu-mode .start-screen-title {
+    font-size: clamp(34px, 12vw, 49px);
+  }
+
+  body.mobile-device.mobile-menu-mode .start-screen-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body.mobile-device.mobile-menu-mode .start-screen-stats .summary-item {
+    min-height: 66px;
+  }
+
+  body.mobile-device.mobile-menu-mode .upgrade-button.class-choice {
+    display: grid;
+    grid-template-columns: 66px minmax(0, 1fr);
+    align-items: center;
+    min-height: 112px;
+    padding: 11px;
+  }
+
+  body.mobile-device.mobile-menu-mode .upgrade-button.class-choice .upgrade-choice-hero,
+  body.mobile-device.mobile-menu-mode .upgrade-button.class-choice .upgrade-button-desc {
+    grid-column: 1 / -1;
+  }
+
+  body.mobile-device.mobile-menu-mode .upgrade-button.class-choice .upgrade-choice-hero {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+
+  body.mobile-device.mobile-menu-mode .game-over-card .run-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.mobile-device.mobile-menu-mode .daily-reward-card {
+    width: calc(100vw - 14px);
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  body.mobile-device.mobile-menu-mode .daily-reward-card h2 {
+    max-width: 100%;
+    font-size: clamp(20px, 6.2vw, 28px);
+    white-space: normal;
+  }
+
+  body.mobile-device.mobile-menu-mode .daily-reward-grid {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.mobile-device.mobile-menu-mode .daily-reward-grid .daily-reward-item {
+    width: 100%;
+    min-width: 0;
+    min-height: 142px;
+  }
+
+  body.mobile-device.mobile-menu-mode .daily-reward-grid .daily-reward-item:nth-child(7) {
+    grid-column: 1 / -1;
+  }
+
+  body.mobile-device.mobile-menu-mode .meta-header-actions,
+  body.mobile-device.mobile-menu-mode .revive-actions,
+  body.mobile-device.mobile-menu-mode .loot-popup-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Reduce expensive blur/orbit effects on phones without flattening the art direction. */
+body.mobile-device .start-screen,
+body.mobile-device .upgrade-modal,
+body.mobile-device .game-over-panel,
+body.mobile-device .revive-panel,
+body.mobile-device .daily-reward-panel,
+body.mobile-device .loot-popup-panel {
+  backdrop-filter: none;
+}
+
+body.mobile-device .upgrade-card-scan,
+body.mobile-device .upgrade-card-visual::before,
+body.mobile-device .upgrade-card-visual::after,
+body.mobile-device .daily-reward-item::after,
+body.mobile-device .loot-artifact-orbit {
+  animation-duration: 12s;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .daily-reward-card {
+    width: calc(100vw - 20px);
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+    padding: 8px 12px 9px;
+    overflow: hidden;
+  }
+
+  .daily-reward-card h2 {
+    font-size: clamp(19px, 3.3vw, 25px);
+    line-height: 1;
+  }
+
+  .daily-reward-card h2::before,
+  .daily-reward-card h2::after {
+    width: clamp(20px, 8vw, 70px);
+    margin-inline: 8px;
+  }
+
+  .daily-reward-grid {
+    gap: 6px;
+  }
+
+  .daily-reward-grid .daily-reward-item {
+    min-height: 180px;
+    max-height: 180px;
+    padding: 6px 4px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 18px 62px minmax(38px, auto) 14px;
+    gap: 3px;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .daily-reward-grid .daily-reward-item > * {
+    grid-column: 1;
+  }
+
+  .daily-reward-grid .daily-reward-day { grid-row: 1; }
+  .daily-reward-grid .daily-reward-icon { grid-row: 2; }
+  .daily-reward-grid .daily-reward-value { grid-row: 3; }
+  .daily-reward-grid .daily-reward-status { grid-row: 4; }
+
+  .daily-reward-grid .daily-reward-item:nth-child(7) {
+    grid-column: auto;
+  }
+
+  .daily-reward-icon {
+    width: min(100%, 62px);
+  }
+
+  .daily-reward-value {
+    display: block;
+    font-size: 9px;
+    line-height: 1.08;
+  }
+
+  .daily-reward-status {
+    display: block;
+    min-height: 12px;
+    font-size: 7px;
+    line-height: 1;
+  }
+
+  .daily-reward-claim {
+    min-height: 36px;
+    margin-top: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotate-device-icon::before,
+  .virtual-joystick,
+  .mobile-special-button {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Keep daily reward actions reachable on short landscape screens. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .daily-reward-card { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+}
+/* Remaster cards contain six rows, unlike the compact classic cards. */
+@media (orientation: landscape) and (max-height: 540px) {
+  html[data-graphics="remaster"] body.mobile-device.mobile-run-active .upgrade-panel.is-level-up { height: auto; max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); overflow-y: auto; }
+  html[data-graphics="remaster"] body.mobile-device.mobile-run-active .upgrade-options.upgrade-card-grid { height: auto; grid-auto-rows: 1fr; }
+  html[data-graphics="remaster"] body.mobile-device.mobile-run-active .upgrade-button.upgrade-card { height: auto; min-height: 0; max-height: none; grid-template-rows: auto auto minmax(48px, 1fr) auto auto auto; }
+  html[data-graphics="remaster"] body.mobile-device.mobile-run-active .upgrade-card-visual { width: min(100%, 24vmin); }
+  html[data-graphics="remaster"] body.mobile-device.mobile-run-active .upgrade-card-description { display: block; overflow: visible; overflow-wrap: anywhere; }
+}
