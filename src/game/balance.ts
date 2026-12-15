@@ -5,7 +5,8 @@ type AnyPlayer = {
   lightningCooldownBonus: number;
   assaultTurretFireRateMultiplier: number;
   damage: number;
-  weapons: { staff: { level: number } };
+  weapons: { staff: { level: number }; turret?: { level: number } };
+  [key: string]: unknown;
 };
 
 const sg = (): Record<string, any> => window.SurvivorGame as Record<string, any>;

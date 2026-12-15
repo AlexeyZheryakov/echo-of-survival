@@ -1,4 +1,3 @@
-// @ts-nocheck — upgrade catalog typing in progress
 import {
   ASSAULT_GRENADE_COOLDOWN,
   PRIMARY_TIMING,
@@ -58,6 +57,7 @@ type UpgradePlayerLike = {
   manaRegen: number;
   lightningManaCost: number;
   lightningDamageMultiplier: number;
+  lightningCooldownBonus: number;
   magicImpulseEvery: number;
   maxTurrets: number;
   assaultBlasterDamageMultiplier: number;
@@ -353,7 +353,7 @@ class UpgradeSystem {
     player: UpgradePlayerLike | null = null,
   ): UpgradeDefinition[] {
     const remaining = [...pool];
-    const result = [];
+    const result: UpgradeDefinition[] = [];
     const reserve = (item: UpgradeDefinition | null) => {
       if (!item || result.length >= count) return;
       result.push(item);
@@ -363,11 +363,17 @@ class UpgradeSystem {
       const matching = remaining.filter(predicate);
       return matching.length ? matching[Math.floor(Math.random() * matching.length)] : null;
     };
-    reserve(randomMatch((item) => item.evolutionCard));
-    if (count > 1) reserve(combatBuild.recipeOffer(player, remaining));
-    reserve(randomMatch((item) => item.specializationUpgrade));
+    reserve(randomMatch((item) => Boolean(item.evolutionCard)));
+    if (count > 1) {
+      reserve(
+        combatBuild.recipeOffer(player, remaining) as UpgradeDefinition | null,
+      );
+    }
+    reserve(randomMatch((item) => Boolean(item.specializationUpgrade)));
     if (!result.some((item) => item.combatCard && !item.evolutionCard)) {
-      reserve(randomMatch((item) => item.combatCard && !item.evolutionCard));
+      reserve(
+        randomMatch((item) => Boolean(item.combatCard && !item.evolutionCard)),
+      );
     }
     while (result.length < count && remaining.length) {
       result.push(...remaining.splice(Math.floor(Math.random() * remaining.length), 1));
@@ -643,11 +649,17 @@ class UpgradeSystem {
 
   applyUpgrade(player: UpgradePlayerLike, upgrade: UpgradeDefinition): void {
     if (upgrade.combatCard) {
-      combatBuild.cards(player).find((item) => item.id === upgrade.id)?.apply(player);
+      combatBuild
+        .cards(player)
+        .find((item: UpgradeDefinition) => item.id === upgrade.id)
+        ?.apply(player);
       return;
     }
     if (upgrade.specializationUpgrade) {
-      specs.getUpgrades(player).find((item) => item.id === upgrade.id)?.apply(player);
+      specs
+        .getUpgrades(player)
+        .find((item: UpgradeDefinition) => item.id === upgrade.id)
+        ?.apply(player);
       return;
     }
     const classUpgrade = this.classChoices.find((item) => item.id === upgrade.id);
