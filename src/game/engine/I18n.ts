@@ -1,7 +1,12 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
 import { LANG_STORAGE_KEY } from "@platform/save/keys";
 
+type Lang = "ru" | "en";
+
 class I18n {
+  storageKey: string;
+  translations: Record<string, any>;
+  currentLanguage: Lang;
+
   constructor() {
     this.storageKey = LANG_STORAGE_KEY;
     this.translations = {
@@ -546,11 +551,11 @@ class I18n {
     this.currentLanguage = this.loadLanguage();
   }
 
-  normalizeLanguage(language) {
+  normalizeLanguage(language: string | null | undefined): Lang {
     return String(language || "").toLowerCase().startsWith("en") ? "en" : "ru";
   }
 
-  hasManualPreference() {
+  hasManualPreference(): boolean {
     try {
       const saved = localStorage.getItem(this.storageKey);
       return saved === "ru" || saved === "en";
@@ -559,7 +564,7 @@ class I18n {
     }
   }
 
-  loadLanguage() {
+  loadLanguage(): Lang {
     try {
       const saved = localStorage.getItem(this.storageKey);
       if (saved === "ru" || saved === "en") {
@@ -571,46 +576,51 @@ class I18n {
     return "ru";
   }
 
-  applyPlatformLanguage(language) {
+  applyPlatformLanguage(language: string): Lang {
     this.currentLanguage = this.normalizeLanguage(language);
     return this.currentLanguage;
   }
 
-  setLanguage(language, { persist = true } = {}) {
+  setLanguage(
+    language: string,
+    { persist = true }: { persist?: boolean } = {},
+  ): Lang {
     this.currentLanguage = this.normalizeLanguage(language);
     if (persist) {
       try {
         localStorage.setItem(this.storageKey, this.currentLanguage);
-      } catch {}
+      } catch {
+        /* ignore */
+      }
     }
     return this.currentLanguage;
   }
 
-  getLanguage() {
+  getLanguage(): Lang {
     return this.currentLanguage;
   }
 
-  t(path, vars = {}) {
+  t(path: string, vars: Record<string, unknown> = {}): string {
     const parts = path.split(".");
-    let value = this.translations[this.currentLanguage];
+    let value: unknown = this.translations[this.currentLanguage];
     for (const part of parts) {
-      value = value?.[part];
+      value = (value as Record<string, unknown> | undefined)?.[part];
     }
     if (typeof value !== "string") {
       return path;
     }
-    return value.replace(/\{(\w+)\}/g, (_, key) => `${vars[key] ?? ""}`);
+    return value.replace(/\{(\w+)\}/g, (_, key: string) => `${vars[key] ?? ""}`);
   }
 
-  classLabel(classType) {
+  classLabel(classType: string): string {
     return this.t(`classes.${classType}`);
   }
 
-  classFlavor(classType) {
+  classFlavor(classType: string): string {
     return this.t(`classFlavor.${classType}`);
   }
 
-  classWeapon(classType) {
+  classWeapon(classType: string): unknown {
     return this.translations[this.currentLanguage].classWeapons[classType];
   }
 }

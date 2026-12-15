@@ -1,7 +1,12 @@
 /**
- * Public engine facade for UI / future React bridges.
- * Phase 4: wraps legacy window.game without exposing systems.
+ * Public engine facade for UI / React bridges.
+ * Prefer this over importing combat systems into src/ui.
  */
+import {
+  getSessionSnapshot,
+  subscribeSession,
+  type SessionSnapshot,
+} from "@game/sessionBridge";
 
 export type GameSessionSnapshot = {
   ready: boolean;
@@ -9,6 +14,9 @@ export type GameSessionSnapshot = {
   coins?: number;
   paused?: boolean;
 };
+
+export type { SessionSnapshot };
+export { subscribeSession, getSessionSnapshot };
 
 type LegacyGame = {
   start?: () => void;
