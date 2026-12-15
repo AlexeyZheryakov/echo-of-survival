@@ -1,5 +1,48 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
+type SfxType =
+  | "blaster"
+  | "volley"
+  | "hit"
+  | "aura"
+  | "lightning"
+  | "xp"
+  | "damage"
+  | "levelUp"
+  | "upgrade"
+  | "death"
+  | "rage"
+  | "multikill"
+  | "revive"
+  | "loot"
+  | "waveClear"
+  | "lowHp";
+
+type AudioWindow = Window & {
+  webkitAudioContext?: typeof AudioContext;
+  SurvivorGame: {
+    embeddedMusicBase64?: string;
+  };
+};
+
 class AudioManager {
+  enabled: boolean;
+  effectsPaused?: boolean;
+  ctx: AudioContext | null;
+  masterGain: GainNode | null;
+  noiseBuffer: AudioBuffer | null;
+  musicBuffer: AudioBuffer | null;
+  musicBufferPromise: Promise<AudioBuffer | null> | null;
+  musicSource: AudioBufferSourceNode | null;
+  musicGain: GainNode | null;
+  musicMasterGain: GainNode | null;
+  musicEnabled: boolean;
+  musicPaused: boolean;
+  musicStartedAt: number;
+  musicOffset: number;
+  musicPlaying: boolean;
+  musicSrc: string;
+  lastPlayedAt: Map<SfxType | string, number>;
+  minIntervals: Record<string, number>;
+
   constructor() {
     this.enabled = true;
     this.ctx = null;
@@ -37,16 +80,16 @@ class AudioManager {
     };
   }
 
-  setEffectsPaused(paused) {
+  setEffectsPaused(paused: boolean): void {
     this.effectsPaused = paused;
     if (this.masterGain) {
       this.masterGain.gain.value = this.enabled && !paused && !document.hidden && document.hasFocus() ? 0.22 : 0;
     }
   }
 
-  setEnabled(enabled) {
+  setEnabled(enabled: boolean): void {
     this.enabled = Boolean(enabled);
-    this.setEffectsPaused(this.effectsPaused);
+    this.setEffectsPaused(this.effectsPaused ?? false);
     if (this.musicMasterGain) {
       this.musicMasterGain.gain.value = this.enabled ? 0.62 : 0;
     }
@@ -57,7 +100,7 @@ class AudioManager {
     }
   }
 
-  unlock() {
+  unlock(): void {
     const ctx = this.ensureContext();
     if (ctx && ctx.state === "suspended") {
       ctx.resume().catch(() => {});
@@ -67,7 +110,7 @@ class AudioManager {
     }
   }
 
-  setMusicSource(src) {
+  setMusicSource(src: string): void {
     if (!src) return;
     this.musicSrc = src;
     this.musicBuffer = null;
@@ -76,7 +119,7 @@ class AudioManager {
     this.configureMediaSession();
   }
 
-  startMusic() {
+  startMusic(): void {
     this.musicPaused = false;
     this.musicEnabled = true;
     this.musicOffset = 0;
@@ -84,22 +127,22 @@ class AudioManager {
     this.tryStartMusic();
   }
 
-  resumeMusic() {
+  resumeMusic(): void {
     this.musicPaused = false;
     this.tryStartMusic();
   }
 
-  pauseMusic() {
+  pauseMusic(): void {
     this.musicPaused = true;
     this.stopMusicSource();
   }
 
-  stopMusic() {
+  stopMusic(): void {
     this.musicEnabled = false;
     this.stopMusicSource({ resetOffset: true });
   }
 
-  play(type) {
+  play(type: SfxType | string): void {
     if (!this.enabled || this.effectsPaused || document.hidden || !document.hasFocus()) return;
 
     const ctx = this.ensureContext();
@@ -129,8 +172,9 @@ class AudioManager {
     else if (type === "lowHp") this.playLowHp(now);
   }
 
-  ensureContext() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  ensureContext(): AudioContext | null {
+    const audioWindow = window as AudioWindow;
+    const AudioContextClass = window.AudioContext || audioWindow.webkitAudioContext;
     if (!AudioContextClass) return null;
 
     if (!this.ctx) {
@@ -149,7 +193,7 @@ class AudioManager {
     return this.ctx;
   }
 
-  preloadMusicBuffer() {
+  preloadMusicBuffer(): Promise<AudioBuffer | null> {
     if (!this.musicSrc) return Promise.resolve(null);
     if (this.musicBuffer) return Promise.resolve(this.musicBuffer);
     if (this.musicBufferPromise) return this.musicBufferPromise;
@@ -171,8 +215,8 @@ class AudioManager {
     return this.musicBufferPromise;
   }
 
-  loadMusicArrayBuffer() {
-    const embeddedBase64 = window.SurvivorGame.embeddedMusicBase64;
+  loadMusicArrayBuffer(): Promise<ArrayBuffer> {
+    const embeddedBase64 = (window as AudioWindow).SurvivorGame.embeddedMusicBase64;
     if (embeddedBase64) {
       const binary = atob(embeddedBase64);
       const bytes = new Uint8Array(binary.length);
@@ -190,7 +234,7 @@ class AudioManager {
     });
   }
 
-  async tryStartMusic() {
+  async tryStartMusic(): Promise<void> {
     if (this.musicPaused || document.hidden || !document.hasFocus() || !this.enabled || !this.musicEnabled || this.musicPlaying || !this.musicSrc) return;
 
     const ctx = this.ensureContext();
@@ -202,7 +246,7 @@ class AudioManager {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    source.connect(this.musicGain);
+    source.connect(this.musicGain!);
     source.onended = () => {
       if (this.musicSource === source) {
         this.musicPlaying = false;
@@ -216,7 +260,7 @@ class AudioManager {
     source.start(0, this.musicOffset % buffer.duration);
   }
 
-  stopMusicSource({ resetOffset = false } = {}) {
+  stopMusicSource({ resetOffset = false }: { resetOffset?: boolean } = {}): void {
     if (this.ctx && this.musicPlaying && this.musicBuffer) {
       const elapsed = this.ctx.currentTime - this.musicStartedAt;
       this.musicOffset = (this.musicOffset + elapsed) % this.musicBuffer.duration;
@@ -238,7 +282,7 @@ class AudioManager {
     }
   }
 
-  configureMediaSession() {
+  configureMediaSession(): void {
     if (!("mediaSession" in navigator)) return;
 
     try {
@@ -246,7 +290,16 @@ class AudioManager {
       navigator.mediaSession.playbackState = "none";
     } catch {}
 
-    const actions = ["play", "pause", "stop", "seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack"];
+    const actions: MediaSessionAction[] = [
+      "play",
+      "pause",
+      "stop",
+      "seekbackward",
+      "seekforward",
+      "seekto",
+      "previoustrack",
+      "nexttrack",
+    ];
     for (const action of actions) {
       try {
         navigator.mediaSession.setActionHandler(action, null);
@@ -254,45 +307,52 @@ class AudioManager {
     }
   }
 
-  createOscillator(type, frequency, startTime, duration, volume, endFrequency = frequency) {
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
+  createOscillator(
+    type: OscillatorType,
+    frequency: number,
+    startTime: number,
+    duration: number,
+    volume: number,
+    endFrequency: number = frequency,
+  ): void {
+    const osc = this.ctx!.createOscillator();
+    const gain = this.ctx!.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(frequency, startTime);
     osc.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), startTime + duration);
     gain.gain.setValueAtTime(volume, startTime);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
     osc.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(this.masterGain!);
     osc.start(startTime);
     osc.stop(startTime + duration);
   }
 
-  createNoise(startTime, duration, volume, filterFrequency) {
-    const source = this.ctx.createBufferSource();
+  createNoise(startTime: number, duration: number, volume: number, filterFrequency: number): void {
+    const source = this.ctx!.createBufferSource();
     source.buffer = this.getNoiseBuffer();
 
-    const filter = this.ctx.createBiquadFilter();
+    const filter = this.ctx!.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.setValueAtTime(filterFrequency, startTime);
     filter.Q.value = 0.8;
 
-    const gain = this.ctx.createGain();
+    const gain = this.ctx!.createGain();
     gain.gain.setValueAtTime(volume, startTime);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(this.masterGain!);
     source.start(startTime);
     source.stop(startTime + duration);
   }
 
-  getNoiseBuffer() {
+  getNoiseBuffer(): AudioBuffer {
     if (this.noiseBuffer) return this.noiseBuffer;
 
-    const length = this.ctx.sampleRate * 0.5;
-    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const length = this.ctx!.sampleRate * 0.5;
+    const buffer = this.ctx!.createBuffer(1, length, this.ctx!.sampleRate);
     const channel = buffer.getChannelData(0);
     for (let i = 0; i < length; i += 1) {
       channel[i] = Math.random() * 2 - 1;
@@ -301,92 +361,91 @@ class AudioManager {
     return buffer;
   }
 
-  playBlaster(now) {
+  playBlaster(now: number): void {
     this.createOscillator("square", 430, now, 0.06, 0.09, 210);
     this.createOscillator("triangle", 190, now, 0.07, 0.04, 120);
   }
 
-  playVolley(now) {
+  playVolley(now: number): void {
     this.createNoise(now, 0.14, 0.045, 2100);
     this.createOscillator("triangle", 190, now, 0.09, 0.055, 72);
     this.createOscillator("sine", 980, now + 0.015, 0.12, 0.026, 420);
   }
 
-  playHit(now) {
+  playHit(now: number): void {
     this.createNoise(now, 0.05, 0.05, 1500);
     this.createOscillator("triangle", 210, now, 0.045, 0.04, 120);
   }
 
-  playAura(now) {
+  playAura(now: number): void {
     this.createOscillator("sine", 280, now, 0.11, 0.045, 180);
     this.createOscillator("triangle", 520, now + 0.01, 0.08, 0.02, 320);
   }
 
-  playLightning(now) {
+  playLightning(now: number): void {
     this.createNoise(now, 0.16, 0.05, 2400);
     this.createOscillator("sawtooth", 880, now, 0.12, 0.05, 180);
     this.createOscillator("triangle", 620, now + 0.015, 0.1, 0.035, 140);
   }
 
-  playXP(now) {
+  playXP(now: number): void {
     this.createOscillator("sine", 720, now, 0.06, 0.045, 1040);
   }
 
-  playDamage(now) {
+  playDamage(now: number): void {
     this.createNoise(now, 0.08, 0.035, 820);
     this.createOscillator("sawtooth", 160, now, 0.09, 0.035, 70);
   }
 
-  playLevelUp(now) {
+  playLevelUp(now: number): void {
     this.createOscillator("triangle", 420, now, 0.18, 0.045, 560);
     this.createOscillator("triangle", 560, now + 0.09, 0.18, 0.045, 760);
     this.createOscillator("sine", 760, now + 0.18, 0.24, 0.05, 980);
   }
 
-  playUpgrade(now) {
+  playUpgrade(now: number): void {
     this.createOscillator("sine", 520, now, 0.12, 0.04, 700);
     this.createOscillator("triangle", 780, now + 0.06, 0.14, 0.03, 980);
   }
 
-  playDeath(now) {
+  playDeath(now: number): void {
     this.createNoise(now, 0.2, 0.05, 480);
     this.createOscillator("sawtooth", 240, now, 0.35, 0.05, 42);
     this.createOscillator("triangle", 120, now + 0.04, 0.28, 0.035, 36);
   }
 
-  playRage(now) {
+  playRage(now: number): void {
     this.createNoise(now, 0.22, 0.055, 1100);
     this.createOscillator("sawtooth", 160, now, 0.22, 0.055, 70);
     this.createOscillator("square", 520, now + 0.04, 0.14, 0.035, 260);
   }
 
-  playMultikill(now) {
+  playMultikill(now: number): void {
     this.createOscillator("triangle", 520, now, 0.08, 0.035, 740);
     this.createOscillator("sine", 880, now + 0.04, 0.1, 0.03, 1180);
   }
 
-  playRevive(now) {
+  playRevive(now: number): void {
     this.createNoise(now, 0.16, 0.04, 2200);
     this.createOscillator("triangle", 260, now, 0.22, 0.045, 620);
     this.createOscillator("sine", 740, now + 0.1, 0.24, 0.04, 980);
   }
 
-  playLoot(now) {
+  playLoot(now: number): void {
     this.createOscillator("triangle", 620, now, 0.1, 0.035, 900);
     this.createOscillator("sine", 980, now + 0.05, 0.12, 0.028, 1320);
   }
 
-  playWaveClear(now) {
+  playWaveClear(now: number): void {
     this.createOscillator("triangle", 420, now, 0.16, 0.04, 620);
     this.createOscillator("triangle", 620, now + 0.08, 0.16, 0.035, 860);
     this.createOscillator("sine", 860, now + 0.16, 0.2, 0.032, 1040);
   }
 
-  playLowHp(now) {
+  playLowHp(now: number): void {
     this.createOscillator("sawtooth", 180, now, 0.12, 0.035, 120);
     this.createOscillator("triangle", 90, now + 0.08, 0.14, 0.03, 70);
   }
 }
-
 
 export { AudioManager };

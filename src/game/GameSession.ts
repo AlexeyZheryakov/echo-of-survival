@@ -25,6 +25,11 @@ type LegacyGame = {
   spawnSystem?: { waveIndex?: number };
   metaState?: { coins?: number };
   isPaused?: boolean;
+  i18n?: {
+    t?: (key: string, vars?: Record<string, unknown>) => string;
+    getLanguage?: () => string;
+    classLabel?: (classType: string) => string;
+  };
 };
 
 declare global {

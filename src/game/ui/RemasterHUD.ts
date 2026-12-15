@@ -1,43 +1,89 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
-import {
-  ASSAULT_GRENADE_COOLDOWN,
-  BASE_RUN_XP,
-  CLASS_START,
-  CONTINUOUS_HEAL_LIMIT,
-  META_RANKS,
-  MAGE_BARRIER,
-  MAGE_ECHO_IMPULSE,
-  MAGE_HEALTH_PER_MANA_RANK,
-  MAGE_LIGHTNING,
-  NOVA_DAMAGE_MANA_LIMIT,
-  PRIMARY_TIMING,
-  SPECIALIZATION_XP_FACTOR,
-  SHIELD_HEAL_COOLDOWN,
-  TURRET_MIN_INTERVAL,
-  archiveModule,
-  combatBuild,
-  codexConfig,
-  development,
-  developmentLimits,
-  dev,
-  economy,
-  grenadeInterval,
-  guardianPermanentReduction,
-  lightningInterval,
-  mageImpulseDamage,
-  mageManaRegeneration,
-  manaCostFactor,
-  missionBoard,
-  specStat,
-  specs,
-  turretInterval,
-  turretIntervals,
-} from "@game/balance";
+// extracted from remasterGame (rewrite)
+import { manaCostFactor, specs } from "@game/balance";
 
+type I18nLike = {
+  t: (key: string, vars?: Record<string, unknown>) => string;
+  getLanguage?: () => string;
+  classLabel: (classType: string) => string;
+};
+
+type HudPlayerLike = {
+  classType: string;
+  classLabel: string;
+  specialization?: boolean;
+  hp: number;
+  maxHp: number;
+  xp: number;
+  xpToNextLevel: number;
+  mana: number;
+  maxMana: number;
+  level: number;
+  assaultRageMax: number;
+  assaultRage: number;
+  assaultRageEnabled: boolean;
+  assaultRageActive: boolean;
+  assaultRageTimer: number;
+  assaultBerserkMax: number;
+  assaultBerserk: number;
+  assaultBerserkEnabled: boolean;
+  assaultBerserkActive: boolean;
+  assaultBerserkTimer: number;
+  guardianFortitudeMax: number;
+  guardianFortitude: number;
+  guardianFortitudeEnabled: boolean;
+  guardianUnyieldingActive: boolean;
+  guardianUnyieldingTimer: number;
+  guardianUnyieldingDuration: number;
+  guardianCitadelEnabled: boolean;
+  guardianCitadelCooldown: number;
+  guardianCitadelCooldownTimer: number;
+  guardianCitadel: { life: number } | null;
+  mageNovaMinMana?: number;
+};
+
+type WaveStateLike = {
+  number: number;
+  name: string;
+  resting: boolean;
+  finished: boolean;
+  duration: number;
+  elapsed: number;
+  restRemaining: number;
+};
+
+type MetaHudStateLike = {
+  runCoins: number;
+  bestTime: number;
+};
+
+type FeatureStateLike = {
+  echoCollected?: number;
+  echoTotal?: number;
+  buildUnlocked?: boolean;
+  buildEnabled?: boolean;
+};
+
+type VitalRenderOptions = {
+  readyLabel?: string;
+  shortLabel?: string;
+};
 
 class RemasterHUD {
-  constructor(root) {
+  root: HTMLElement;
+  overlayBottom: number;
+  content: HTMLElement;
+  featureDock: HTMLElement;
+  echoButton: HTMLButtonElement;
+  echoCount: HTMLElement;
+  buildButton: HTMLButtonElement;
+  endRunButton: HTMLButtonElement;
+  soundButton: HTMLButtonElement;
+  pauseButton: HTMLButtonElement;
+  resizeObserver: ResizeObserver;
+  lastMarkup?: string;
+  lastClassVitalCount?: number;
+
+  constructor(root: HTMLElement) {
     this.root = root;
     this.overlayBottom = 0;
     this.root.innerHTML = `
@@ -58,22 +104,27 @@ class RemasterHUD {
         </div>
       </div>
     `;
-    this.content = this.root.querySelector(".hud-content");
-    this.featureDock = this.root.querySelector(".hud-feature-dock");
-    this.echoButton = this.root.querySelector(".hud-dock-echo");
-    this.echoCount = this.echoButton.querySelector("small");
-    this.buildButton = this.root.querySelector(".hud-dock-build");
-    this.endRunButton = this.root.querySelector(".hud-end-run");
-    this.soundButton = this.root.querySelector(".hud-sound-toggle");
-    this.pauseButton = this.root.querySelector(".hud-pause-button");
+    this.content = this.root.querySelector(".hud-content")!;
+    this.featureDock = this.root.querySelector(".hud-feature-dock")!;
+    this.echoButton = this.root.querySelector(".hud-dock-echo")!;
+    this.echoCount = this.echoButton.querySelector("small")!;
+    this.buildButton = this.root.querySelector(".hud-dock-build")!;
+    this.endRunButton = this.root.querySelector(".hud-end-run")!;
+    this.soundButton = this.root.querySelector(".hud-sound-toggle")!;
+    this.pauseButton = this.root.querySelector(".hud-pause-button")!;
     this.resizeObserver = new ResizeObserver(() => {
       this.overlayBottom = this.root.offsetTop + this.root.offsetHeight;
     });
     this.resizeObserver.observe(this.root);
-
   }
 
-  renderVital(type, label, value, percent, { readyLabel = "", shortLabel = label } = {}) {
+  renderVital(
+    type: string,
+    label: string,
+    value: string,
+    percent: number,
+    { readyLabel = "", shortLabel = label }: VitalRenderOptions = {},
+  ): string {
     const fill = Math.max(0, Math.min(100, percent));
     return `
       <div class="hud-vital hud-vital--${type}">
@@ -87,20 +138,36 @@ class RemasterHUD {
     `;
   }
 
-  render(player, enemyCount, isPaused, survivalTime, metaState, waveState, soundEnabled, featureState) {
-    const i18n = window.game?.i18n;
-    const t = (key, vars = {}) => i18n ? i18n.t(key, vars) : key;
+  render(
+    player: HudPlayerLike,
+    enemyCount: number,
+    isPaused: boolean,
+    survivalTime: number,
+    metaState: MetaHudStateLike,
+    waveState: WaveStateLike,
+    soundEnabled: boolean,
+    featureState: FeatureStateLike,
+  ): void {
+    const i18n = window.game?.i18n as I18nLike | undefined;
+    const t = (key: string, vars: Record<string, unknown> = {}) => (i18n ? i18n.t(key, vars) : key);
     const isEn = i18n?.getLanguage?.() === "en";
     const classLabel = i18n ? i18n.classLabel(player.classType) : player.classLabel;
     const hpPercent = (player.hp / player.maxHp) * 100;
     const xpPercent = Math.min(100, (player.xp / player.xpToNextLevel) * 100);
     const manaPercent = player.maxMana > 0 ? (player.mana / player.maxMana) * 100 : 0;
     const ragePercent = player.assaultRageMax > 0 ? (player.assaultRage / player.assaultRageMax) * 100 : 0;
-    const berserkPercent = player.assaultBerserkMax > 0 ? (player.assaultBerserk / player.assaultBerserkMax) * 100 : 0;
-    const fortitudePercent = player.guardianFortitudeMax > 0 ? (player.guardianFortitude / player.guardianFortitudeMax) * 100 : 0;
-    const citadelPercent = player.guardianCitadelCooldown > 0
-      ? ((player.guardianCitadelCooldown - player.guardianCitadelCooldownTimer) / player.guardianCitadelCooldown) * 100
-      : 0;
+    const berserkPercent =
+      player.assaultBerserkMax > 0 ? (player.assaultBerserk / player.assaultBerserkMax) * 100 : 0;
+    const fortitudePercent =
+      player.guardianFortitudeMax > 0
+        ? (player.guardianFortitude / player.guardianFortitudeMax) * 100
+        : 0;
+    const citadelPercent =
+      player.guardianCitadelCooldown > 0
+        ? ((player.guardianCitadelCooldown - player.guardianCitadelCooldownTimer) /
+            player.guardianCitadelCooldown) *
+          100
+        : 0;
     const pauseHint = isPaused ? t("hud.resumeSpace") : t("hud.pauseSpace");
 
     const waveTimeLabel = waveState.resting
@@ -109,50 +176,115 @@ class RemasterHUD {
         ? t("hud.cleanup")
         : `${Math.max(0, waveState.duration - waveState.elapsed).toFixed(1)}${isEn ? "s" : "с"}`;
 
-    const manaSection = player.classType === "mage"
-      ? this.renderVital("mana", t("hud.mana"), `${Math.ceil(player.mana)} / ${player.maxMana}`, manaPercent,
-        { readyLabel: player.mana >= (player.mageNovaMinMana ?? 50) * manaCostFactor(player) ? t("hud.novaReady") : "" })
-      : "";
+    const manaSection =
+      player.classType === "mage"
+        ? this.renderVital(
+            "mana",
+            t("hud.mana"),
+            `${Math.ceil(player.mana)} / ${player.maxMana}`,
+            manaPercent,
+            {
+              readyLabel:
+                player.mana >= (player.mageNovaMinMana ?? 50) * manaCostFactor(player)
+                  ? t("hud.novaReady")
+                  : "",
+            },
+          )
+        : "";
 
-    const rageSection = player.classType === "assault" && player.assaultRageEnabled
-      ? this.renderVital("rage", t("hud.rage"),
-        player.assaultRageActive ? t("hud.mode", { value: player.assaultRageTimer.toFixed(1) }) : `${Math.ceil(player.assaultRage)} / ${player.assaultRageMax}`,
-        player.assaultRageActive ? 100 : ragePercent)
-      : "";
+    const rageSection =
+      player.classType === "assault" && player.assaultRageEnabled
+        ? this.renderVital(
+            "rage",
+            t("hud.rage"),
+            player.assaultRageActive
+              ? t("hud.mode", { value: player.assaultRageTimer.toFixed(1) })
+              : `${Math.ceil(player.assaultRage)} / ${player.assaultRageMax}`,
+            player.assaultRageActive ? 100 : ragePercent,
+          )
+        : "";
 
-    const berserkSection = player.classType === "assault" && player.assaultBerserkEnabled
-      ? this.renderVital("berserk", t("hud.berserk"),
-        player.assaultBerserkActive ? t("hud.activeFor", { value: player.assaultBerserkTimer.toFixed(1) }) : `${Math.ceil(player.assaultBerserk)} / ${player.assaultBerserkMax}`,
-        player.assaultBerserkActive ? 100 : berserkPercent,
-        { readyLabel: !player.assaultBerserkActive && player.assaultBerserk >= player.assaultBerserkMax
-          ? t("hud.berserkReady") : "" })
-      : "";
+    const berserkSection =
+      player.classType === "assault" && player.assaultBerserkEnabled
+        ? this.renderVital(
+            "berserk",
+            t("hud.berserk"),
+            player.assaultBerserkActive
+              ? t("hud.activeFor", { value: player.assaultBerserkTimer.toFixed(1) })
+              : `${Math.ceil(player.assaultBerserk)} / ${player.assaultBerserkMax}`,
+            player.assaultBerserkActive ? 100 : berserkPercent,
+            {
+              readyLabel:
+                !player.assaultBerserkActive && player.assaultBerserk >= player.assaultBerserkMax
+                  ? t("hud.berserkReady")
+                  : "",
+            },
+          )
+        : "";
 
-    const fortitudeSection = player.classType === "guardian" && player.guardianFortitudeEnabled
-      ? this.renderVital("fortitude", t("hud.fortitude"), `${Math.ceil(player.guardianFortitude)} / ${player.guardianFortitudeMax}`, fortitudePercent)
-      : "";
+    const fortitudeSection =
+      player.classType === "guardian" && player.guardianFortitudeEnabled
+        ? this.renderVital(
+            "fortitude",
+            t("hud.fortitude"),
+            `${Math.ceil(player.guardianFortitude)} / ${player.guardianFortitudeMax}`,
+            fortitudePercent,
+          )
+        : "";
 
-    const unyieldingSection = player.classType === "guardian" && player.guardianFortitudeEnabled
-      ? this.renderVital("unyielding", t("hud.unyielding"),
-        player.guardianUnyieldingActive ? `${player.guardianUnyieldingTimer.toFixed(1)}${isEn ? "s" : "с"}` : t("hud.inactive"),
-        player.guardianUnyieldingActive ? (player.guardianUnyieldingTimer / player.guardianUnyieldingDuration) * 100 : 0,
-        { shortLabel: t("hud.unyieldingShort") })
-      : "";
+    const unyieldingSection =
+      player.classType === "guardian" && player.guardianFortitudeEnabled
+        ? this.renderVital(
+            "unyielding",
+            t("hud.unyielding"),
+            player.guardianUnyieldingActive
+              ? `${player.guardianUnyieldingTimer.toFixed(1)}${isEn ? "s" : "с"}`
+              : t("hud.inactive"),
+            player.guardianUnyieldingActive
+              ? (player.guardianUnyieldingTimer / player.guardianUnyieldingDuration) * 100
+              : 0,
+            { shortLabel: t("hud.unyieldingShort") },
+          )
+        : "";
 
-    const citadelSection = player.classType === "guardian" && player.guardianCitadelEnabled
-      ? this.renderVital("citadel", t("hud.citadel"),
-        player.guardianCitadel ? t("hud.active", { value: player.guardianCitadel.life.toFixed(1) }) : player.guardianCitadelCooldownTimer > 0 ? t("hud.prep", { value: player.guardianCitadelCooldownTimer.toFixed(1) }) : t("hud.ready"),
-        player.guardianCitadel ? 100 : citadelPercent,
-        { readyLabel: !player.guardianCitadel && player.guardianCitadelCooldownTimer <= 0
-          ? t("hud.citadelReady") : "" })
-      : "";
+    const citadelSection =
+      player.classType === "guardian" && player.guardianCitadelEnabled
+        ? this.renderVital(
+            "citadel",
+            t("hud.citadel"),
+            player.guardianCitadel
+              ? t("hud.active", { value: player.guardianCitadel.life.toFixed(1) })
+              : player.guardianCitadelCooldownTimer > 0
+                ? t("hud.prep", { value: player.guardianCitadelCooldownTimer.toFixed(1) })
+                : t("hud.ready"),
+            player.guardianCitadel ? 100 : citadelPercent,
+            {
+              readyLabel:
+                !player.guardianCitadel && player.guardianCitadelCooldownTimer <= 0
+                  ? t("hud.citadelReady")
+                  : "",
+            },
+          )
+        : "";
 
-    const classVitals = [manaSection, rageSection, berserkSection, fortitudeSection, unyieldingSection, citadelSection].filter(Boolean);
+    const classVitals = [
+      manaSection,
+      rageSection,
+      berserkSection,
+      fortitudeSection,
+      unyieldingSection,
+      citadelSection,
+    ].filter(Boolean);
+    const specData = specs.data(player);
     const markup = `
       <div class="hud-identity">
         <span class="hud-portrait" role="img" aria-label="${classLabel}"></span>
         <span class="hud-player-level" aria-label="${t("hud.level")}: ${player.level}">${player.level}</span>
-        ${player.specialization ? `<span class="hud-specialization" title="${specs.name(player, isEn)}"><img src="${specs.data(player).hudIcon}" alt=""><span>${specs.name(player, isEn)}</span></span>` : ""}
+        ${
+          player.specialization && specData
+            ? `<span class="hud-specialization" title="${specs.name(player, isEn)}"><img src="${specData.hudIcon}" alt=""><span>${specs.name(player, isEn)}</span></span>`
+            : ""
+        }
       </div>
       <div class="hud-vitals">
         ${this.renderVital("hp", t("hud.hp"), `${Math.ceil(player.hp)} / ${player.maxHp}`, hpPercent)}
@@ -183,7 +315,7 @@ class RemasterHUD {
       this.lastMarkup = markup;
     }
     if (classVitals.length !== this.lastClassVitalCount) {
-      this.root.style.setProperty("--hud-extra-rows", classVitals.length);
+      this.root.style.setProperty("--hud-extra-rows", String(classVitals.length));
       this.lastClassVitalCount = classVitals.length;
     }
     if (this.root.dataset.classType !== player.classType) this.root.dataset.classType = player.classType;
@@ -204,18 +336,32 @@ class RemasterHUD {
     }
     const soundPressed = String(soundEnabled);
     const pausePressed = String(isPaused);
-    if (this.soundButton.getAttribute("aria-pressed") !== soundPressed) this.soundButton.setAttribute("aria-pressed", soundPressed);
-    if (this.pauseButton.getAttribute("aria-pressed") !== pausePressed) this.pauseButton.setAttribute("aria-pressed", pausePressed);
+    if (this.soundButton.getAttribute("aria-pressed") !== soundPressed) {
+      this.soundButton.setAttribute("aria-pressed", soundPressed);
+    }
+    if (this.pauseButton.getAttribute("aria-pressed") !== pausePressed) {
+      this.pauseButton.setAttribute("aria-pressed", pausePressed);
+    }
   }
 
-  renderFeatureDock({ echoCollected = 0, echoTotal = 5, buildUnlocked, buildEnabled }, t) {
+  renderFeatureDock(
+    {
+      echoCollected = 0,
+      echoTotal = 5,
+      buildUnlocked,
+      buildEnabled,
+    }: FeatureStateLike,
+    t: (key: string, vars?: Record<string, unknown>) => string,
+  ): void {
     const showEcho = echoCollected > 0;
     const showBuild = Boolean(buildUnlocked);
     const count = Number(showEcho) + Number(showBuild);
     this.featureDock.hidden = count === 0;
     this.echoButton.hidden = !showEcho;
     this.buildButton.hidden = !showBuild;
-    if (this.root.dataset.featureCount !== String(count)) this.root.dataset.featureCount = String(count);
+    if (this.root.dataset.featureCount !== String(count)) {
+      this.root.dataset.featureCount = String(count);
+    }
 
     if (showEcho) {
       const progress = `${echoCollected}/${echoTotal}`;
@@ -237,13 +383,12 @@ class RemasterHUD {
     }
   }
 
-  formatTime(time) {
+  formatTime(time: number): string {
     const totalSeconds = Math.floor(time);
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   }
 }
-
 
 export { RemasterHUD };

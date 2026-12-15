@@ -1,18 +1,65 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
+type YaGamesGlobal = {
+  init: () => Promise<YandexSDKInstance>;
+};
+
+type YandexSDKInstance = any;
+
+type YandexLifecycleHandlers = {
+  onPause?: () => void;
+  onResume?: () => void;
+};
+
+type FullscreenAdCallbacks = {
+  onOpen?: () => void;
+  onClose?: (wasShown: boolean) => void;
+  onError?: (error: unknown) => void;
+};
+
+type RewardedAdCallbacks = {
+  onOpen?: () => void;
+  onRewarded?: () => void;
+  onClose?: (rewarded: boolean) => void;
+  onError?: (error: unknown) => void;
+};
+
+type PlayerInfo = {
+  name: string;
+  avatar: string;
+  id: string;
+};
+
+type LeaderboardEntryView = {
+  rank: number;
+  score: number;
+  name: string;
+  avatar: string;
+  isCurrent: boolean;
+};
+
+type GetFlagsOptions = {
+  defaultFlags?: Record<string, unknown>;
+  clientFeatures?: unknown;
+};
+
+type YaWindow = Window & {
+  YaGames?: YaGamesGlobal;
+};
+
 class YandexSDK {
-  async waitForService(request, timeoutMs = 5000) {
-    let timer;
-    try {
-      return await Promise.race([
-        request,
-        new Promise((_, reject) => {
-          timer = window.setTimeout(() => reject(new Error("Yandex service timed out")), timeoutMs);
-        }),
-      ]);
-    } finally {
-      window.clearTimeout(timer);
-    }
-  }
+  ysdk: YandexSDKInstance | null;
+  initPromise: Promise<YandexSDKInstance | null> | null;
+  readySent: boolean;
+  deferredReady: boolean;
+  gameplayActive: boolean | null;
+  pauseHandler: (() => void) | null;
+  resumeHandler: (() => void) | null;
+  isAvailable: boolean;
+  language: string;
+  paymentsPromise: Promise<any> | null;
+  playerPromise: Promise<any> | null;
+  cloudProfileLoaded: boolean;
+  handlers?: YandexLifecycleHandlers;
+  lastLeaderboardError: unknown;
 
   constructor() {
     this.ysdk = null;
@@ -27,19 +74,39 @@ class YandexSDK {
     this.paymentsPromise = null;
     this.playerPromise = null;
     this.cloudProfileLoaded = false;
+    this.lastLeaderboardError = null;
   }
 
-  init() {
+  async waitForService<T>(request: Promise<T>, timeoutMs = 5000): Promise<T> {
+    let timer: any;
+    try {
+      return await Promise.race([
+        request,
+        new Promise<T>((_, reject) => {
+          timer = window.setTimeout(
+            () => reject(new Error("Yandex service timed out")),
+            timeoutMs,
+          );
+        }),
+      ]);
+    } finally {
+      if (timer != null) window.clearTimeout(timer);
+    }
+  }
+
+  init(): Promise<YandexSDKInstance | null> {
     if (this.initPromise) {
       return this.initPromise;
     }
 
+    const yaWindow = window as YaWindow;
+
     this.initPromise = this.loadSDKScript()
       .then(() => {
-        if (!window.YaGames?.init) {
+        if (!yaWindow.YaGames?.init) {
           return null;
         }
-        return this.waitForService(window.YaGames.init());
+        return this.waitForService(yaWindow.YaGames.init());
       })
       .then((ysdk) => {
         this.ysdk = ysdk;
@@ -58,14 +125,15 @@ class YandexSDK {
     return this.initPromise;
   }
 
-  loadSDKScript() {
-    if (window.YaGames?.init) {
+  loadSDKScript(): Promise<void> {
+    const yaWindow = window as YaWindow;
+    if (yaWindow.YaGames?.init) {
       return Promise.resolve();
     }
 
-    const existing = document.querySelector('script[data-yandex-sdk="true"]');
+    const existing = document.querySelector('script[data-yandex-sdk="true"]') as HTMLScriptElement | null;
     if (existing) {
-      if (window.YaGames?.init || existing.dataset.loaded === "true") {
+      if (yaWindow.YaGames?.init || existing.dataset.loaded === "true") {
         return Promise.resolve();
       }
       if (existing.dataset.loadFailed === "true") {
@@ -76,16 +144,24 @@ class YandexSDK {
           existing.dataset.loadFailed = "true";
           reject(new Error("sdk load timeout"));
         }, 10000);
-        existing.addEventListener("load", () => {
-          window.clearTimeout(timeout);
-          existing.dataset.loaded = "true";
-          resolve();
-        }, { once: true });
-        existing.addEventListener("error", () => {
-          window.clearTimeout(timeout);
-          existing.dataset.loadFailed = "true";
-          reject(new Error("sdk load failed"));
-        }, { once: true });
+        existing.addEventListener(
+          "load",
+          () => {
+            window.clearTimeout(timeout);
+            existing.dataset.loaded = "true";
+            resolve();
+          },
+          { once: true },
+        );
+        existing.addEventListener(
+          "error",
+          () => {
+            window.clearTimeout(timeout);
+            existing.dataset.loadFailed = "true";
+            reject(new Error("sdk load failed"));
+          },
+          { once: true },
+        );
       });
     }
 
@@ -112,7 +188,7 @@ class YandexSDK {
     });
   }
 
-  bindLifecycleEvents() {
+  bindLifecycleEvents(): void {
     if (!this.ysdk?.on) {
       return;
     }
@@ -135,11 +211,11 @@ class YandexSDK {
     this.ysdk.on("game_api_resume", this.resumeHandler);
   }
 
-  setHandlers(handlers = {}) {
+  setHandlers(handlers: YandexLifecycleHandlers = {}): void {
     this.handlers = handlers;
   }
 
-  markReady() {
+  markReady(): void {
     if (this.readySent) {
       return;
     }
@@ -151,7 +227,7 @@ class YandexSDK {
     }
   }
 
-  setGameplayActive(active) {
+  setGameplayActive(active: boolean): void {
     if (this.gameplayActive === active) {
       return;
     }
@@ -164,26 +240,26 @@ class YandexSDK {
     }
   }
 
-  canShowFullscreenAd() {
+  canShowFullscreenAd(): boolean {
     return Boolean(this.isAvailable && this.ysdk?.adv?.showFullscreenAdv);
   }
 
-  showFullscreenAd(callbacks = {}) {
+  showFullscreenAd(callbacks: FullscreenAdCallbacks = {}): unknown {
     if (!this.canShowFullscreenAd()) {
       callbacks.onClose?.(false);
       return;
     }
 
     let finished = false;
-    return this.ysdk.adv.showFullscreenAdv({
+    return this.ysdk!.adv.showFullscreenAdv({
       callbacks: {
         onOpen: () => callbacks.onOpen?.(),
-        onClose: (wasShown) => {
+        onClose: (wasShown: boolean) => {
           if (finished) return;
           finished = true;
           callbacks.onClose?.(Boolean(wasShown));
         },
-        onError: (error) => {
+        onError: (error: unknown) => {
           if (finished) return;
           finished = true;
           callbacks.onError?.(error);
@@ -192,7 +268,7 @@ class YandexSDK {
     });
   }
 
-  showRewardedAd(callbacks = {}) {
+  showRewardedAd(callbacks: RewardedAdCallbacks = {}): unknown {
     if (!this.ysdk?.adv?.showRewardedVideo) {
       callbacks.onError?.(new Error("Yandex rewarded advertising is unavailable"));
       return;
@@ -222,7 +298,7 @@ class YandexSDK {
             window.clearTimeout(timeout);
             callbacks.onClose?.(true);
           },
-          onError: (error) => {
+          onError: (error: unknown) => {
             if (finished) return;
             finished = true;
             window.clearTimeout(timeout);
@@ -244,7 +320,7 @@ class YandexSDK {
     }
   }
 
-  async getPlayerInfo() {
+  async getPlayerInfo(): Promise<PlayerInfo> {
     const player = await this.getPlayer();
     if (!player) return this.mockPlayerInfo();
     try {
@@ -258,7 +334,7 @@ class YandexSDK {
     }
   }
 
-  async getPlayer() {
+  async getPlayer(): Promise<any> {
     if (!this.isAvailable || !this.ysdk?.getPlayer) {
       return null;
     }
@@ -271,7 +347,7 @@ class YandexSDK {
     return this.playerPromise;
   }
 
-  mockPlayerInfo() {
+  mockPlayerInfo(): PlayerInfo {
     return {
       name: "Игрок",
       avatar: "",
@@ -279,7 +355,7 @@ class YandexSDK {
     };
   }
 
-  async authorizePlayer() {
+  async authorizePlayer(): Promise<boolean> {
     if (!this.isAvailable || !this.ysdk?.auth?.openAuthDialog) {
       return false;
     }
@@ -294,7 +370,7 @@ class YandexSDK {
     }
   }
 
-  async getPayments() {
+  async getPayments(): Promise<any> {
     if (!this.isAvailable || !this.ysdk?.getPayments) {
       return null;
     }
@@ -309,7 +385,7 @@ class YandexSDK {
     return this.paymentsPromise;
   }
 
-  async getCatalogProducts() {
+  async getCatalogProducts(): Promise<any[]> {
     const payments = await this.getPayments();
     if (!payments?.getCatalog) {
       return [];
@@ -323,7 +399,7 @@ class YandexSDK {
     }
   }
 
-  async purchaseProduct(productId) {
+  async purchaseProduct(productId: string): Promise<{ success: boolean; reason?: string; purchase?: unknown; error?: unknown }> {
     const payments = await this.getPayments();
     if (!payments?.purchase) {
       return { success: false, reason: "payments-unavailable" };
@@ -337,23 +413,23 @@ class YandexSDK {
     }
   }
 
-  async getPurchasedProductIds() {
+  async getPurchasedProductIds(): Promise<string[]> {
     const payments = await this.getPayments();
     if (!payments?.getPurchases) {
       return [];
     }
 
     try {
-      const purchases = await this.waitForService(payments.getPurchases());
+      const purchases = await this.waitForService<any[]>(payments.getPurchases());
       return purchases
-        .map((purchase) => purchase.productID || purchase.productId || purchase.id)
+        .map((purchase: any) => purchase.productID || purchase.productId || purchase.id)
         .filter(Boolean);
     } catch {
       return [];
     }
   }
 
-  async getLeaderboardEntries(leaderboardName, topCount = 20) {
+  async getLeaderboardEntries(leaderboardName: string, topCount = 20): Promise<LeaderboardEntryView[]> {
     this.lastLeaderboardError = null;
     if (!this.isAvailable) return [];
     try {
@@ -364,13 +440,15 @@ class YandexSDK {
       };
       const result = this.ysdk?.leaderboards?.getEntries
         ? await this.ysdk.leaderboards.getEntries(leaderboardName, options)
-        : await (await this.ysdk.getLeaderboards()).getLeaderboardEntries(leaderboardName, options);
+        : await (await this.ysdk!.getLeaderboards()).getLeaderboardEntries(leaderboardName, options);
       const myId = (await this.getPlayerInfo()).id;
-      const uniqueEntries = new Map();
+      const uniqueEntries = new Map<string, LeaderboardEntryView>();
       for (const entry of result?.entries || []) {
         const entryId = entry.player?.uniqueID || entry.player?.getUniqueID?.() || `rank-${entry.rank}`;
         uniqueEntries.set(entryId, {
-          rank: Number(entry.rank) + (result?.ranges?.some?.((range) => range.start === 0) && Number(entry.rank) === 0 ? 1 : 0),
+          rank:
+            Number(entry.rank) +
+            (result?.ranges?.some?.((range: { start: number }) => range.start === 0) && Number(entry.rank) === 0 ? 1 : 0),
           score: entry.score,
           name: entry.player?.publicName || entry.player?.getPublicName?.() || entry.player?.getName?.() || "",
           avatar: entry.player?.getAvatarSrc?.("small") || entry.player?.getPhoto?.("small") || "",
@@ -384,7 +462,7 @@ class YandexSDK {
     }
   }
 
-  async setLeaderboardScore(leaderboardName, score) {
+  async setLeaderboardScore(leaderboardName: string, score: number): Promise<boolean> {
     if (!this.isAvailable) return false;
     try {
       if (this.ysdk?.isAvailableMethod) {
@@ -394,7 +472,7 @@ class YandexSDK {
       if (this.ysdk?.leaderboards?.setScore) {
         await this.ysdk.leaderboards.setScore(leaderboardName, score);
       } else {
-        const lb = await this.ysdk.getLeaderboards();
+        const lb = await this.ysdk!.getLeaderboards();
         await lb.setLeaderboardScore(leaderboardName, score);
       }
       return true;
@@ -403,7 +481,7 @@ class YandexSDK {
     }
   }
 
-  async getAllGames() {
+  async getAllGames(): Promise<{ games: any[]; developerURL: string }> {
     if (!this.isAvailable || !this.ysdk?.features?.GamesAPI?.getAllGames) {
       return { games: [], developerURL: "" };
     }
@@ -419,7 +497,7 @@ class YandexSDK {
     }
   }
 
-  async savePlayerData(data) {
+  async savePlayerData(data: Record<string, unknown>): Promise<boolean> {
     if (!this.cloudProfileLoaded) return false;
     const player = await this.getPlayer();
     if (!player?.setData) return false;
@@ -431,7 +509,7 @@ class YandexSDK {
     }
   }
 
-  async loadPlayerData(keys) {
+  async loadPlayerData(keys: string[] | undefined): Promise<Record<string, unknown> | null> {
     const player = await this.getPlayer();
     if (!player?.getData) return null;
     try {
@@ -441,12 +519,12 @@ class YandexSDK {
     }
   }
 
-  async getFlags(options = {}) {
+  async getFlags(options: GetFlagsOptions = {}): Promise<Record<string, unknown>> {
     if (!this.isAvailable || !this.ysdk?.getFlags) {
       return options.defaultFlags || {};
     }
     try {
-      const params = {};
+      const params: { defaultFlags?: Record<string, unknown>; clientFeatures?: unknown } = {};
       if (options.defaultFlags) {
         params.defaultFlags = options.defaultFlags;
       }
@@ -459,6 +537,5 @@ class YandexSDK {
     }
   }
 }
-
 
 export { YandexSDK };

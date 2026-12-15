@@ -122,6 +122,23 @@ type WeaponDefinition = {
   maxLevel: number;
 };
 
+/** Narrow legacy CombatBuild facade for upgrade pool / pick (balance proxy is untyped). */
+type UpgradeCombatBuildApi = {
+  cards: (player: UpgradePlayerLike) => UpgradeDefinition[];
+  recipeOffer: (
+    player: UpgradePlayerLike | null,
+    pool: UpgradeDefinition[],
+  ) => UpgradeDefinition | null;
+  hints: (player: UpgradePlayerLike, weaponId: WeaponId | string, en: boolean) => string;
+};
+
+type UpgradeSpecsApi = {
+  getUpgrades: (player: UpgradePlayerLike) => UpgradeDefinition[];
+};
+
+const upgradeCombatBuild = combatBuild as unknown as UpgradeCombatBuildApi;
+const upgradeSpecs = specs as unknown as UpgradeSpecsApi;
+
 class UpgradeSystem {
   private statUpgrades: UpgradeDefinition[];
   private weaponDefinitions: Record<WeaponId, WeaponDefinition>;
@@ -341,8 +358,8 @@ class UpgradeSystem {
             ...(player.classType === "mage" ? this.getMageUpgradePool(player) : []),
           ]),
       ...this.getWeaponUpgradePool(player),
-      ...specs.getUpgrades(player),
-      ...combatBuild.cards(player),
+      ...upgradeSpecs.getUpgrades(player),
+      ...upgradeCombatBuild.cards(player),
     ];
     return pool.filter((upgrade) => !player.combatBuild?.excluded.has(upgrade.id) && (upgrade.available?.(player) ?? true));
   }
@@ -365,9 +382,7 @@ class UpgradeSystem {
     };
     reserve(randomMatch((item) => Boolean(item.evolutionCard)));
     if (count > 1) {
-      reserve(
-        combatBuild.recipeOffer(player, remaining) as UpgradeDefinition | null,
-      );
+      reserve(upgradeCombatBuild.recipeOffer(player, remaining));
     }
     reserve(randomMatch((item) => Boolean(item.specializationUpgrade)));
     if (!result.some((item) => item.combatCard && !item.evolutionCard)) {
@@ -629,8 +644,8 @@ class UpgradeSystem {
           id: `upgrade_${weaponId}`,
           iconId: this.getWeaponIconId(player, weaponId),
           title: `${displayName} +1`,
-          description: `Повышает уровень оружия «${displayName}» до ${weaponState.level + 1}. ${combatBuild.hints(player, weaponId, false)}`.trim(),
-          recipeEn: combatBuild.hints(player, weaponId, true),
+          description: `Повышает уровень оружия «${displayName}» до ${upgradeCombatBuild.hints(player, weaponId, false)}`.trim(),
+          recipeEn: upgradeCombatBuild.hints(player, weaponId, true),
           apply(targetPlayer) {
             targetPlayer.weapons[weaponId].level += 1;
             if (weaponId === "turret") {
@@ -649,16 +664,16 @@ class UpgradeSystem {
 
   applyUpgrade(player: UpgradePlayerLike, upgrade: UpgradeDefinition): void {
     if (upgrade.combatCard) {
-      combatBuild
+      upgradeCombatBuild
         .cards(player)
-        .find((item: UpgradeDefinition) => item.id === upgrade.id)
+        .find((item) => item.id === upgrade.id)
         ?.apply(player);
       return;
     }
     if (upgrade.specializationUpgrade) {
-      specs
+      upgradeSpecs
         .getUpgrades(player)
-        .find((item: UpgradeDefinition) => item.id === upgrade.id)
+        .find((item) => item.id === upgrade.id)
         ?.apply(player);
       return;
     }
