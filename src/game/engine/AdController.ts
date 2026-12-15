@@ -1,11 +1,51 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
+import { AD_STATE_KEY } from "@platform/save/keys";
+
+type AdState = {
+  firstSeenAt: number;
+  lastAdAt: number;
+  lastVisitAt: number;
+  visits: number;
+  automaticImpressions: number;
+  rewardedImpressions: number;
+  lastPlacement?: string;
+};
+
+type AdGame = {
+  platform: {
+    canShowFullscreenAd: () => boolean;
+    isAvailable?: boolean;
+    showFullscreenAd: (handlers: Record<string, unknown>) => Promise<unknown> | void;
+    showRewardedAd: (handlers: Record<string, unknown>) => void;
+  };
+  automaticAdPacing: {
+    allows: (placement: string) => boolean;
+    record: (key: string) => void;
+  };
+  canShowAutomaticAdPlacement: (placement: string) => boolean;
+  isAdShowing: boolean;
+  isWindowBlurred?: boolean;
+  audio: { pauseMusic: () => void; resumeMusic: () => void };
+  syncGameplayState: () => void;
+  getIsGameplayActive: () => boolean;
+  metaState: { soundEnabled: boolean };
+};
+
+type AdControllerOptions = {
+  minimumGapMs?: number;
+};
 
 class AdController {
-  constructor(game, { minimumGapMs = 5000 } = {}) {
+  game: AdGame;
+  minimumGapMs: number;
+  storageKey: string;
+  inFlight: boolean;
+  state: AdState;
+  isFirstVisit: boolean;
+
+  constructor(game: AdGame, { minimumGapMs = 5000 }: AdControllerOptions = {}) {
     this.game = game;
     this.minimumGapMs = minimumGapMs;
-    this.storageKey = "survivor-ad-state-v1";
+    this.storageKey = AD_STATE_KEY;
     this.inFlight = false;
     this.state = this.loadState();
     this.isFirstVisit = !this.state.firstSeenAt;
@@ -22,9 +62,11 @@ class AdController {
     this.saveState();
   }
 
-  loadState() {
+  loadState(): AdState {
     try {
-      const saved = JSON.parse(localStorage.getItem(this.storageKey) || "{}") || {};
+      const saved =
+        (JSON.parse(localStorage.getItem(this.storageKey) || "{}") as Partial<AdState>) ||
+        {};
       return {
         firstSeenAt: Number(saved.firstSeenAt || 0),
         lastAdAt: Number(saved.lastAdAt || 0),
@@ -34,24 +76,35 @@ class AdController {
         rewardedImpressions: Number(saved.rewardedImpressions || 0),
       };
     } catch {
-      return { firstSeenAt: 0, lastAdAt: 0, lastVisitAt: 0, visits: 0, automaticImpressions: 0, rewardedImpressions: 0 };
+      return {
+        firstSeenAt: 0,
+        lastAdAt: 0,
+        lastVisitAt: 0,
+        visits: 0,
+        automaticImpressions: 0,
+        rewardedImpressions: 0,
+      };
     }
   }
 
-  saveState() {
+  saveState(): void {
     try {
       localStorage.setItem(this.storageKey, JSON.stringify(this.state));
-    } catch {}
+    } catch {
+      /* ignore quota / private mode */
+    }
   }
 
-  canShowAutomatic(placement) {
-    return !this.inFlight
-      && this.game.platform.canShowFullscreenAd()
-      && this.game.automaticAdPacing.allows(placement)
-      && this.game.canShowAutomaticAdPlacement(placement);
+  canShowAutomatic(placement: string): boolean {
+    return (
+      !this.inFlight &&
+      this.game.platform.canShowFullscreenAd() &&
+      this.game.automaticAdPacing.allows(placement) &&
+      this.game.canShowAutomaticAdPlacement(placement)
+    );
   }
 
-  recordOpened(kind, placement) {
+  recordOpened(kind: "automatic" | "rewarded", placement: string): void {
     this.state.lastAdAt = Date.now();
     this.game.automaticAdPacing.record("lastAdAt");
     if (kind === "rewarded") {
@@ -63,7 +116,10 @@ class AdController {
     this.saveState();
   }
 
-  showAutomatic(placement, { onComplete = () => {} } = {}) {
+  showAutomatic(
+    placement: string,
+    { onComplete = () => {} }: { onComplete?: () => void } = {},
+  ): boolean {
     if (!this.canShowAutomatic(placement)) {
       return false;
     }
@@ -74,13 +130,13 @@ class AdController {
     return true;
   }
 
-  invokeFullscreen(placement, onComplete) {
+  invokeFullscreen(placement: string, onComplete: () => void): void {
     this.game.isAdShowing = true;
     this.game.audio.pauseMusic();
     this.game.syncGameplayState();
     let finished = false;
     let opened = false;
-    let timeout = null;
+    let timeout: number | null = null;
     const finish = () => {
       if (finished) return;
       finished = true;
@@ -94,29 +150,42 @@ class AdController {
           if (finished || opened) return;
           opened = true;
           this.recordOpened("automatic", placement);
-          window.clearTimeout(timeout);
+          window.clearTimeout(timeout!);
           timeout = window.setTimeout(finish, 60000);
         },
-        onClose: (wasShown) => {
-          if (!finished && (opened || wasShown)) this.game.automaticAdPacing.record("lastAdAt");
+        onClose: (wasShown: boolean) => {
+          if (!finished && (opened || wasShown)) {
+            this.game.automaticAdPacing.record("lastAdAt");
+          }
           finish();
         },
         onError: finish,
       });
-      request?.catch?.(finish);
+      (request as Promise<unknown> | undefined)?.catch?.(finish);
     } catch {
       finish();
     }
   }
 
-  showRewarded(placement, { onRewarded = () => {}, onComplete = () => {}, onError = () => {} } = {}) {
+  showRewarded(
+    placement: string,
+    {
+      onRewarded = () => {},
+      onComplete = () => {},
+      onError = () => {},
+    }: {
+      onRewarded?: () => void;
+      onComplete?: (rewarded: boolean) => void;
+      onError?: (error: unknown, rewarded: boolean) => void;
+    } = {},
+  ): boolean {
     if (
-      this.inFlight
-      || Date.now() - Number(this.state.lastAdAt || 0) < this.minimumGapMs
-      || !this.game.platform?.isAvailable
-      || this.game.isAdShowing
-      || document.hidden
-      || this.game.isWindowBlurred
+      this.inFlight ||
+      Date.now() - Number(this.state.lastAdAt || 0) < this.minimumGapMs ||
+      !this.game.platform?.isAvailable ||
+      this.game.isAdShowing ||
+      document.hidden ||
+      this.game.isWindowBlurred
     ) {
       return false;
     }
@@ -135,15 +204,16 @@ class AdController {
         onRewarded();
       },
       onClose: () => this.finish(() => onComplete(rewarded)),
-      onError: (error) => this.finish(() => {
-        onError(error, rewarded);
-        onComplete(rewarded);
-      }),
+      onError: (error: unknown) =>
+        this.finish(() => {
+          onError(error, rewarded);
+          onComplete(rewarded);
+        }),
     });
     return true;
   }
 
-  finish(onComplete) {
+  finish(onComplete?: () => void): void {
     this.inFlight = false;
     this.game.isAdShowing = false;
     this.game.syncGameplayState();
@@ -156,6 +226,5 @@ class AdController {
     }
   }
 }
-
 
 export { AdController };

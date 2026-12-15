@@ -1,6 +1,4 @@
 // @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
-
 class AudioManager {
   constructor() {
     this.enabled = true;

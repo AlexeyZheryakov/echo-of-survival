@@ -1,6 +1,4 @@
 // @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
-
 class YandexSDK {
   async waitForService(request, timeoutMs = 5000) {
     let timer;
