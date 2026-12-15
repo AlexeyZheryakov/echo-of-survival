@@ -1,42 +1,132 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
+// @ts-nocheck — upgrade catalog typing in progress
 import {
   ASSAULT_GRENADE_COOLDOWN,
-  BASE_RUN_XP,
-  CLASS_START,
-  CONTINUOUS_HEAL_LIMIT,
-  META_RANKS,
-  MAGE_BARRIER,
-  MAGE_ECHO_IMPULSE,
-  MAGE_HEALTH_PER_MANA_RANK,
-  MAGE_LIGHTNING,
-  NOVA_DAMAGE_MANA_LIMIT,
   PRIMARY_TIMING,
-  SPECIALIZATION_XP_FACTOR,
-  SHIELD_HEAL_COOLDOWN,
   TURRET_MIN_INTERVAL,
-  archiveModule,
   combatBuild,
-  codexConfig,
-  development,
-  developmentLimits,
-  dev,
-  economy,
-  grenadeInterval,
-  guardianPermanentReduction,
-  lightningInterval,
-  mageImpulseDamage,
-  mageManaRegeneration,
-  manaCostFactor,
-  missionBoard,
-  specStat,
   specs,
   turretInterval,
-  turretIntervals,
 } from "@game/balance";
 
+type ClassPalette = {
+  primary: string;
+  secondary: string;
+  glow: string;
+};
+
+type WeaponSlotState = {
+  enabled: boolean;
+  level: number;
+  cooldown?: number;
+};
+
+type WeaponId =
+  | "blaster"
+  | "staff"
+  | "aura"
+  | "lightning"
+  | "turret"
+  | "swords";
+
+type WeaponsState = Record<WeaponId, WeaponSlotState>;
+
+type TurretLike = {
+  maxHp: number;
+  hp: number;
+};
+
+type PrimaryIntervalOptions = {
+  fireRate?: number;
+  overdrive?: number;
+  sustained?: boolean;
+};
+
+type CombatBuildExcluded = {
+  excluded: Set<string>;
+};
+
+type UpgradePlayerLike = {
+  classType: string;
+  crossClassAbility: string | null;
+  damage: number;
+  speed: number;
+  fireRate: number;
+  magnetRange: number;
+  bulletSizeMultiplier: number;
+  maxMana: number;
+  mana: number;
+  manaRegen: number;
+  lightningManaCost: number;
+  lightningDamageMultiplier: number;
+  magicImpulseEvery: number;
+  maxTurrets: number;
+  assaultBlasterDamageMultiplier: number;
+  assaultBlasterRateBonus: number;
+  assaultTurretHealthBonus: number;
+  assaultTurretFireRateMultiplier: number;
+  assaultTurretDeployBonus: number;
+  assaultGrenadeCooldown: number;
+  assaultGrenadeTimer: number;
+  assaultGrenadeRadiusBonus: number;
+  assaultGrenadeDamageMultiplier: number;
+  shieldBlockTimer: number;
+  shieldBlockCooldown: number;
+  guardianDamageReduction: number;
+  guardianSwordRadiusBonus: number;
+  guardianSwordSpeedMultiplier: number;
+  guardianVolleyCooldown: number;
+  guardianVolleyTimer: number;
+  guardianVolleyArrowBonus: number;
+  guardianBoltDamageMultiplier: number;
+  weapons: WeaponsState;
+  turrets: TurretLike[];
+  combatBuild?: CombatBuildExcluded;
+  heal: (amount: number) => void;
+  changeMaxHealth: (amount: number) => number;
+  applyClass: (config: ClassChoiceConfig) => void;
+  usesBlaster: () => boolean;
+  usesStaff: () => boolean;
+  primaryInterval: (options?: PrimaryIntervalOptions) => number;
+};
+
+type UpgradeApply = (player: UpgradePlayerLike) => void;
+
+type UpgradeDefinition = {
+  id: string;
+  title: string;
+  description: string;
+  titleEn?: string;
+  descriptionEn?: string;
+  iconId?: string;
+  recipeEn?: string;
+  available?: (player: UpgradePlayerLike) => boolean;
+  apply: UpgradeApply;
+  evolutionCard?: boolean;
+  specializationUpgrade?: boolean;
+  combatCard?: boolean;
+};
+
+type ClassChoiceConfig = {
+  id: string;
+  classType: string;
+  title: string;
+  description: string;
+  palette: ClassPalette;
+  apply: (player: UpgradePlayerLike) => void;
+};
+
+type WeaponDefinition = {
+  title: string;
+  unlockTitle: string;
+  unlockDescription: string;
+  maxLevel: number;
+};
 
 class UpgradeSystem {
+  private statUpgrades: UpgradeDefinition[];
+  private weaponDefinitions: Record<WeaponId, WeaponDefinition>;
+  private classChoices: ClassChoiceConfig[];
+
   constructor() {
     this.statUpgrades = [
       {
@@ -231,11 +321,11 @@ class UpgradeSystem {
     ];
   }
 
-  getBuildChoices() {
+  getBuildChoices(): ClassChoiceConfig[] {
     return this.classChoices.map((choice) => ({ ...choice }));
   }
 
-  getUpgradePool(player) {
+  getUpgradePool(player: UpgradePlayerLike): UpgradeDefinition[] {
     const isCrossClass = player.crossClassAbility === "custom";
     const pool = [
       ...this.getStatUpgradePool(player),
@@ -257,15 +347,19 @@ class UpgradeSystem {
     return pool.filter((upgrade) => !player.combatBuild?.excluded.has(upgrade.id) && (upgrade.available?.(player) ?? true));
   }
 
-  pickUpgrades(pool, count = 3, player = null) {
+  pickUpgrades(
+    pool: UpgradeDefinition[],
+    count = 3,
+    player: UpgradePlayerLike | null = null,
+  ): UpgradeDefinition[] {
     const remaining = [...pool];
     const result = [];
-    const reserve = (item) => {
+    const reserve = (item: UpgradeDefinition | null) => {
       if (!item || result.length >= count) return;
       result.push(item);
       remaining.splice(remaining.indexOf(item), 1);
     };
-    const randomMatch = (predicate) => {
+    const randomMatch = (predicate: (item: UpgradeDefinition) => boolean) => {
       const matching = remaining.filter(predicate);
       return matching.length ? matching[Math.floor(Math.random() * matching.length)] : null;
     };
@@ -281,24 +375,31 @@ class UpgradeSystem {
     return result;
   }
 
-  getUpgradeChoices(player) {
+  getUpgradeChoices(player: UpgradePlayerLike): UpgradeDefinition[] {
     return this.pickUpgrades(this.getUpgradePool(player), 3, player);
   }
 
-  rerollUpgrades(player, current) {
+  rerollUpgrades(
+    player: UpgradePlayerLike,
+    current: UpgradeDefinition[],
+  ): UpgradeDefinition[] | null {
     const pool = this.getUpgradePool(player).filter((candidate) => !current.some((item) => item.id === candidate.id));
     if (!pool.length) return null;
     const fresh = this.pickUpgrades(pool, 3, player);
     return [...fresh, ...current.slice(0, Math.max(0, 3 - fresh.length))];
   }
 
-  replaceUpgrade(player, current, id) {
+  replaceUpgrade(
+    player: UpgradePlayerLike,
+    current: UpgradeDefinition[],
+    id: string,
+  ): UpgradeDefinition[] | null {
     const pool = this.getUpgradePool(player).filter((candidate) => !current.some((item) => item.id === candidate.id));
     const replacement = this.pickUpgrades(pool, 1)[0];
     return replacement ? current.map((item) => item.id === id ? replacement : item) : null;
   }
 
-  getStatUpgradePool(player) {
+  getStatUpgradePool(player: UpgradePlayerLike): UpgradeDefinition[] {
     if (player.classType !== "mage") {
       return this.statUpgrades;
     }
@@ -327,8 +428,8 @@ class UpgradeSystem {
       });
   }
 
-  getAssaultUpgradePool(player) {
-    const pool = [
+  getAssaultUpgradePool(player: UpgradePlayerLike): UpgradeDefinition[] {
+    const pool: UpgradeDefinition[] = [
       {
         id: "assault_blaster_overdrive",
         title: "Форсаж бластера",
@@ -387,8 +488,8 @@ class UpgradeSystem {
     return pool;
   }
 
-  getGuardianUpgradePool(player) {
-    const pool = [
+  getGuardianUpgradePool(player: UpgradePlayerLike): UpgradeDefinition[] {
+    const pool: UpgradeDefinition[] = [
       {
         id: "guardian_bastion",
         title: "Бастион",
@@ -444,8 +545,8 @@ class UpgradeSystem {
     return pool;
   }
 
-  getMageUpgradePool(player) {
-    const pool = [
+  getMageUpgradePool(player: UpgradePlayerLike): UpgradeDefinition[] {
+    const pool: UpgradeDefinition[] = [
       {
         id: "mage_mana_pool",
         title: "Запас маны",
@@ -490,19 +591,25 @@ class UpgradeSystem {
     return pool;
   }
 
-  getWeaponDisplayName(player, weaponId) {
+  getWeaponDisplayName(
+    player: UpgradePlayerLike,
+    weaponId: WeaponId | string,
+  ): string {
     if (weaponId === "blaster" && player.classType === "guardian") return "Арбалет";
-    return this.weaponDefinitions[weaponId]?.title ?? weaponId;
+    return this.weaponDefinitions[weaponId as WeaponId]?.title ?? weaponId;
   }
 
-  getWeaponIconId(player, weaponId) {
+  getWeaponIconId(
+    player: UpgradePlayerLike,
+    weaponId: WeaponId | string,
+  ): string {
     if (weaponId === "blaster" && player.classType === "guardian") return "crossbow";
     return weaponId;
   }
 
-  getWeaponUpgradePool(player) {
-    const allWeapons = ["blaster", "turret", "staff", "aura", "lightning", "swords"];
-    const weaponUpgrades = [];
+  getWeaponUpgradePool(player: UpgradePlayerLike): UpgradeDefinition[] {
+    const allWeapons: WeaponId[] = ["blaster", "turret", "staff", "aura", "lightning", "swords"];
+    const weaponUpgrades: UpgradeDefinition[] = [];
 
     for (const weaponId of allWeapons) {
       const definition = this.weaponDefinitions[weaponId];
@@ -534,7 +641,7 @@ class UpgradeSystem {
     return weaponUpgrades;
   }
 
-  applyUpgrade(player, upgrade) {
+  applyUpgrade(player: UpgradePlayerLike, upgrade: UpgradeDefinition): void {
     if (upgrade.combatCard) {
       combatBuild.cards(player).find((item) => item.id === upgrade.id)?.apply(player);
       return;
