@@ -1,5 +1,4 @@
-// @ts-nocheck — full CombatSystem typing deferred (large surface)
-import { circlesOverlap, clamp, distance as dist } from "@shared/math";
+import { clamp, distance as dist } from "@shared/math";
 import {
   ASSAULT_GRENADE_COOLDOWN,
   BASE_RUN_XP,
@@ -36,10 +35,19 @@ import {
 } from "@game/balance";
 
 
+void {
+  ASSAULT_GRENADE_COOLDOWN, BASE_RUN_XP, CLASS_START, CONTINUOUS_HEAL_LIMIT, META_RANKS,
+  MAGE_BARRIER, MAGE_HEALTH_PER_MANA_RANK, NOVA_DAMAGE_MANA_LIMIT, PRIMARY_TIMING,
+  SPECIALIZATION_XP_FACTOR, SHIELD_HEAL_COOLDOWN, archiveModule, economy,
+  guardianPermanentReduction, mageManaRegeneration, missionBoard, turretIntervals,
+};
+import type { CombatGame, CombatPlayer, CombatEnemy, CombatBullet, TurretEntity, VolleyPlan, MageEchoExtra, MuzzlePoint, Vec2, CombatTextKey, WeaponSlot } from "./combatSystemTypes";
+import { sg, combatI18nEn, createBullet, createBossProjectile, createEnemy } from "./combatSystemTypes";
+
 class CombatSystem {
-  getLocalizedCombatText(key) {
-    const isEn = window.game?.i18n?.getLanguage?.() === "en";
-    const map = {
+  getLocalizedCombatText(key: CombatTextKey | string): string {
+    const isEn = combatI18nEn();
+    const map: Record<string, string> = {
       grenade: isEn ? "Grenade" : "Граната",
       impulse: isEn ? "Impulse" : "Импульс",
       volley: isEn ? "Arrow Volley" : "Залп стрел",
@@ -50,7 +58,7 @@ class CombatSystem {
     return map[key] || key;
   }
 
-  update(game, deltaTime) {
+  update(game: CombatGame, deltaTime: number): void {
     this.updateWeaponCooldowns(game, deltaTime);
     this.updateTurrets(game, deltaTime);
     this.updatePlayerAim(game);
@@ -70,7 +78,7 @@ class CombatSystem {
     this.updateBossProjectiles(game, deltaTime);
   }
 
-  updateWeaponCooldowns(game, deltaTime) {
+  updateWeaponCooldowns(game: CombatGame, deltaTime: number): void {
     const { player } = game;
     const reloadTime = deltaTime * (game.activities?.modifier("reload") ?? 1);
     // Keep only the crossing tick's remainder to avoid adding a frame to every shot.
@@ -139,7 +147,7 @@ class CombatSystem {
       }
     }
 
-    for (const weapon of Object.values(player.weapons)) {
+    for (const weapon of Object.values(player.weapons) as WeaponSlot[]) {
       weapon.cooldown = Math.max(0, weapon.cooldown - reloadTime);
     }
 
@@ -153,7 +161,7 @@ class CombatSystem {
     }
   }
 
-  updateTurrets(game) {
+  updateTurrets(game: CombatGame, _deltaTime?: number): void {
     const { player, enemies, bullets } = game;
     const turretWeapon = player.weapons.turret;
 
@@ -218,7 +226,7 @@ class CombatSystem {
     }
   }
 
-  removeTurret(game, turret, destroyed) {
+  removeTurret(game: CombatGame, turret: TurretEntity, destroyed: boolean): void {
     const { player } = game;
     const index = player.turrets.indexOf(turret);
     if (index === -1) return;
@@ -229,8 +237,8 @@ class CombatSystem {
     game.spawnImpactEffect(turret.x, turret.y, destroyed ? 1.4 : 0.9, destroyed ? "#ff8c56" : "#7bd8ff");
   }
 
-  createTurretShot(game, turret, turretLevel, target) {
-    const muzzle = window.SurvivorGame.TurretMuzzle.getWorldPoint(turret, turret.nextBarrel, game.activeSpritePack);
+  createTurretShot(game: CombatGame, turret: TurretEntity, turretLevel: number, target: CombatEnemy): CombatBullet {
+    const muzzle = sg().TurretMuzzle.getWorldPoint(turret, turret.nextBarrel, game.activeSpritePack);
     turret.nextBarrel = 1 - turret.nextBarrel;
     const player = game.player;
     const arsenal = combatBuild.evolved(player, "turret");
@@ -238,7 +246,7 @@ class CombatSystem {
     const damageMultiplier = (specStat(player, "turretDamage", 1) + dev(player, "turretDamage"))
       * (1 + openingShot) * (arsenal?.stats.damage ?? 1);
     turret.openingShotReady = false;
-    const shot = new window.SurvivorGame.Bullet({
+    const shot = createBullet({
       x: muzzle.x,
       y: muzzle.y,
       angle: Math.atan2(target.y - muzzle.y, target.x - muzzle.x),
@@ -256,7 +264,7 @@ class CombatSystem {
     return shot;
   }
 
-  firePrimaryWeapon(game) {
+  firePrimaryWeapon(game: CombatGame): void {
     if (game.player.usesStaff()) {
       this.fireStaff(game);
       return;
@@ -267,7 +275,7 @@ class CombatSystem {
     }
   }
 
-  fireBlaster(game) {
+  fireBlaster(game: CombatGame): void {
     const { player, enemies, bullets } = game;
     const weapon = player.weapons.blaster;
 
@@ -275,7 +283,7 @@ class CombatSystem {
       return;
     }
 
-    const nearestEnemy = window.SurvivorGame.getNearestEnemy(player, enemies);
+    const nearestEnemy = sg().getNearestEnemy(player, enemies);
     if (!nearestEnemy) {
       return;
     }
@@ -285,9 +293,9 @@ class CombatSystem {
     const isAssaultRage = player.classType === "assault" && player.assaultRageActive;
     const isAssaultBerserk = player.classType === "assault" && player.assaultBerserkActive;
     const baseAngle = Math.atan2(nearestEnemy.y - player.y, nearestEnemy.x - player.x);
-    const spriteAngle = Number.isFinite(player.currentAngle) ? player.currentAngle : baseAngle;
+    const spriteAngle = Number.isFinite(player.currentAngle ?? NaN) ? (player.currentAngle as number) : baseAngle;
     const animationFrame = this.getAssaultWalkFrame(game);
-    const guardianMuzzle = isGuardian && game.activeSpritePack ? game.getGuardianVisualMuzzle(baseAngle) : null;
+    const guardianMuzzle = isGuardian && game.activeSpritePack ? game.getGuardianVisualMuzzle?.(baseAngle) ?? null : null;
     const muzzle = isAssault
       ? this.getAssaultMuzzle(player, spriteAngle, animationFrame)
       : isGuardian
@@ -305,14 +313,14 @@ class CombatSystem {
       ? { x: player.x, y: player.y }
       : muzzle;
     const berserkProjectileCount = 20;
-    const projectileCount = isAssaultBerserk
+    const projectileCount: number = isAssaultBerserk
       ? berserkProjectileCount
       : isGuardian
       ? (weapon.level >= 5 ? 3 : weapon.level >= 3 ? 2 : 1)
       : isAssaultRage
         ? 6
         : (weapon.level >= 5 ? 3 : weapon.level >= 2 ? 2 : 1);
-    const spread = isAssaultBerserk
+    const spread: number[] = isAssaultBerserk
       ? Array.from({ length: berserkProjectileCount }, (_, index) => (Math.PI * 2 * index) / berserkProjectileCount)
       : projectileCount === 1
       ? [0]
@@ -340,7 +348,7 @@ class CombatSystem {
 
     if (guardianMuzzle) player.guardianShotFacing = baseAngle;
     for (const [index, offset] of spread.entries()) {
-      const shot = new window.SurvivorGame.Bullet({
+      const shot = createBullet({
           x: projectileOrigin.x,
           y: projectileOrigin.y,
           angle: isAssaultBerserk ? offset + game.survivalTime * 1.8 : aimedAngle + offset * spreadFactor,
@@ -372,12 +380,12 @@ class CombatSystem {
     game.playSound("blaster");
   }
 
-  getAssaultWalkFrame(game) {
+  getAssaultWalkFrame(game: CombatGame): number {
     return game.player?.isMoving ? 1 + (Math.floor((game.survivalTime || 0) * 10) % 8) : 0;
   }
 
-  getMageHandPoint(player, spriteAngle, animationFrame = 0, hand = "walk") {
-    const points = window.SurvivorGame.MAGE_MUZZLE_POINTS?.[hand];
+  getMageHandPoint(player: CombatPlayer, spriteAngle: number, animationFrame = 0, hand = "walk"): MuzzlePoint {
+    const points = sg().MAGE_MUZZLE_POINTS?.[hand];
     if (points?.length) {
       const fullTurn = Math.PI * 2;
       const normalizedAngle = ((spriteAngle % fullTurn) + fullTurn) % fullTurn;
@@ -405,7 +413,7 @@ class CombatSystem {
     };
   }
 
-  getMageCastingPoints(player, spriteAngle, animationFrame = 0) {
+  getMageCastingPoints(player: CombatPlayer, spriteAngle: number, animationFrame = 0): { left: MuzzlePoint; right: MuzzlePoint; center: MuzzlePoint } {
     const left = this.getMageHandPoint(player, spriteAngle, animationFrame, "walk");
     const right = this.getMageHandPoint(player, spriteAngle, animationFrame, "right");
     const center = {
@@ -418,17 +426,17 @@ class CombatSystem {
     return { left, right, center };
   }
 
-  getMageMuzzle(player, spriteAngle, animationFrame = 0) {
+  getMageMuzzle(player: CombatPlayer, spriteAngle: number, animationFrame = 0): MuzzlePoint {
     return this.getMageCastingPoints(player, spriteAngle, animationFrame).center;
   }
 
-  activateMageConvergence(player, duration) {
+  activateMageConvergence(player: CombatPlayer, duration: number): void {
     player.mageConvergenceDuration = Math.max(player.mageConvergenceDuration || 0, duration);
     player.mageConvergenceTimer = Math.max(player.mageConvergenceTimer || 0, duration);
   }
 
-  getAssaultMuzzle(player, spriteAngle, animationFrame = 0) {
-    const points = window.SurvivorGame.TERRAN_MUZZLE_POINTS?.walk;
+  getAssaultMuzzle(player: CombatPlayer, spriteAngle: number, animationFrame = 0): MuzzlePoint {
+    const points = sg().TERRAN_MUZZLE_POINTS?.walk;
     if (points?.length) {
       const fullTurn = Math.PI * 2;
       const normalizedAngle = ((spriteAngle % fullTurn) + fullTurn) % fullTurn;
@@ -457,8 +465,8 @@ class CombatSystem {
     };
   }
 
-  getGuardianMuzzle(player, spriteAngle, animationFrame = 0) {
-    const points = window.SurvivorGame.GUARDIAN_MUZZLE_POINTS?.walk;
+  getGuardianMuzzle(player: CombatPlayer, spriteAngle: number, animationFrame = 0): MuzzlePoint {
+    const points = sg().GUARDIAN_MUZZLE_POINTS?.walk;
     if (points?.length) {
       const fullTurn = Math.PI * 2;
       const normalizedAngle = ((spriteAngle % fullTurn) + fullTurn) % fullTurn;
@@ -486,21 +494,21 @@ class CombatSystem {
     };
   }
 
-  fireStaff(game) {
-    const { player, enemies, bullets } = game;
+  fireStaff(game: CombatGame): void {
+    const { player, enemies } = game;
     const staff = player.weapons.staff;
 
     if (!staff.enabled || player.fireCooldown > 0 || enemies.length === 0) {
       return;
     }
 
-    const nearestEnemy = window.SurvivorGame.getNearestEnemy(player, enemies);
+    const nearestEnemy = sg().getNearestEnemy(player, enemies);
     if (!nearestEnemy) {
       return;
     }
 
-    const spriteAngle = Number.isFinite(player.currentAngle)
-      ? player.currentAngle
+    const spriteAngle = Number.isFinite(player.currentAngle ?? NaN)
+      ? (player.currentAngle as number)
       : Math.atan2(nearestEnemy.y - player.y, nearestEnemy.x - player.x);
     const casting = this.getMageCastingPoints(player, spriteAngle, this.getAssaultWalkFrame(game));
     const muzzle = casting.center;
@@ -516,12 +524,12 @@ class CombatSystem {
     game.playSound("lightning");
   }
 
-  castMageStaffBolt(game, source, angle, damageMultiplier = 1, isEcho = false) {
+  castMageStaffBolt(game: CombatGame, source: Vec2 & { sourceKind?: string }, angle: number, damageMultiplier = 1, isEcho = false): void {
     const { player, bullets } = game;
     const staff = player.weapons.staff;
     const charge = player.mana >= player.maxMana * .8 ? specStat(player, "chargedStaff") : 0;
     const evolution = combatBuild.evolved(player, "staff");
-    const shot = new window.SurvivorGame.Bullet({
+    const shot = createBullet({
         x: source.x,
         y: source.y,
         angle,
@@ -544,7 +552,7 @@ class CombatSystem {
     }
   }
 
-  queueMageSpellEcho(game, spellType, source, angle = null, extra = {}) {
+  queueMageSpellEcho(game: CombatGame, spellType: string, source: Vec2, angle: number | null = null, extra: MageEchoExtra = {}): void {
     const { player } = game;
     if (!player.mageEchoEnabled) {
       return;
@@ -592,7 +600,7 @@ class CombatSystem {
     }
   }
 
-  castAssaultGrenade(game) {
+  castAssaultGrenade(game: CombatGame): void {
     const { player, enemies, bullets } = game;
     if (!this.canUseAssaultGrenade(game) || player.assaultGrenadeTimer > 0 || enemies.length === 0) {
       return;
@@ -619,7 +627,7 @@ class CombatSystem {
       const targetY = player.y + Math.sin(targetAngle) * targetDistance;
 
       bullets.push(
-        new window.SurvivorGame.Bullet({
+        createBullet({
           x: player.x + Math.cos(targetAngle) * spawnDistance,
           y: player.y + Math.sin(targetAngle) * spawnDistance,
           angle: targetAngle,
@@ -640,7 +648,7 @@ class CombatSystem {
     game.playSound("blaster");
   }
 
-  maybeCastMageEchoImpulse(game, origin) {
+  maybeCastMageEchoImpulse(game: CombatGame, origin: Vec2): void {
     const { player } = game;
     if (game.survivalTime + 1e-8 < player.mageEchoImpulseReadyAt) return;
     player.mageEchoImpulseReadyAt = game.survivalTime + MAGE_ECHO_IMPULSE.cooldown;
@@ -648,7 +656,7 @@ class CombatSystem {
     player.combatBuild.pulse(origin, radius, mageImpulseDamage(game) * MAGE_ECHO_IMPULSE.damage, "mageEchoImpulse", "pulse");
   }
 
-  castMagicImpulse(game) {
+  castMagicImpulse(game: CombatGame): void {
     const { player, enemies } = game;
     const radius = player.magicImpulseRadius + player.weapons.staff.level * 12;
     const damage = mageImpulseDamage(game);
@@ -674,7 +682,7 @@ class CombatSystem {
     }
   }
 
-  tickAura(game) {
+  tickAura(game: CombatGame): void {
     const { player, enemies } = game;
     const aura = player.weapons.aura;
 
@@ -712,7 +720,7 @@ class CombatSystem {
     }
   }
 
-  tickSwordAura(game) {
+  tickSwordAura(game: CombatGame): void {
     const { player, enemies } = game;
     const swords = player.weapons.swords;
 
@@ -770,8 +778,8 @@ class CombatSystem {
     }
   }
 
-  tickGuardianVolley(game) {
-    const { player, enemies, bullets } = game;
+  tickGuardianVolley(game: CombatGame): void {
+    const { player, enemies } = game;
     if (!this.canUseGuardianVolley(game) || player.guardianVolleyTimer > 0 || enemies.length === 0) {
       return;
     }
@@ -826,7 +834,7 @@ class CombatSystem {
     game.playSound("volley");
   }
 
-  updateGuardianVolleyBursts(game, deltaTime) {
+  updateGuardianVolleyBursts(game: CombatGame, deltaTime: number): void {
     if (!this.canUseGuardianVolley(game)) {
       game.guardianVolleyBursts = [];
       return;
@@ -843,7 +851,7 @@ class CombatSystem {
     game.guardianVolleyBursts = game.guardianVolleyBursts.filter((plan) => plan.firedArrows < plan.totalArrows);
   }
 
-  fireGuardianVolleyBurst(game, plan) {
+  fireGuardianVolleyBurst(game: CombatGame, plan: VolleyPlan): void {
     const { player, bullets } = game;
     const remaining = plan.totalArrows - plan.firedArrows;
     const count = Math.min(plan.burstSize, remaining);
@@ -855,7 +863,7 @@ class CombatSystem {
       const angle = plan.baseAngle + lane * fanWidth;
       const sideOffset = lane * 24;
       const muzzleDistance = 24 + (arrowIndex % 3) * 3;
-      bullets.push(new window.SurvivorGame.Bullet({
+      bullets.push(createBullet({
         x: player.x + Math.cos(plan.baseAngle) * muzzleDistance - Math.sin(plan.baseAngle) * sideOffset,
         y: player.y + Math.sin(plan.baseAngle) * muzzleDistance + Math.cos(plan.baseAngle) * sideOffset,
         angle,
@@ -878,7 +886,7 @@ class CombatSystem {
     );
   }
 
-  isCustomBuildActive(game) {
+  isCustomBuildActive(game: CombatGame): boolean {
     return Boolean(
       game.crossClassEnabled
       && game.player.crossClassAbility === "custom"
@@ -886,13 +894,13 @@ class CombatSystem {
     );
   }
 
-  canUseAssaultGrenade(game) {
+  canUseAssaultGrenade(game: CombatGame): boolean {
     const { player } = game;
     if (player.classType === "assault") return Boolean(player.weapons.blaster?.enabled);
     return this.isCustomBuildActive(game) && Boolean(player.weapons.blaster?.enabled || player.weapons.turret?.enabled);
   }
 
-  canUseGuardianVolley(game) {
+  canUseGuardianVolley(game: CombatGame): boolean {
     const { player } = game;
     if (player.classType === "guardian") return Boolean(player.weapons.blaster?.enabled);
     return this.isCustomBuildActive(game)
@@ -900,7 +908,7 @@ class CombatSystem {
       && Boolean(player.weapons.swords?.enabled);
   }
 
-  activateGuardianUnyielding(player, game) {
+  activateGuardianUnyielding(player: CombatPlayer, game: CombatGame): void {
     player.guardianUnyieldingActive = true;
     player.guardianUnyieldingTimer = player.guardianUnyieldingDuration;
     player.guardianUnyieldingExtensionLeft = 3;
@@ -914,7 +922,7 @@ class CombatSystem {
     }
   }
 
-  emitGuardianShieldSlam(game, radius, damage, pushDistance, label = this.getLocalizedCombatText("unyielding")) {
+  emitGuardianShieldSlam(game: CombatGame, radius: number, damage: number, pushDistance: number, label = this.getLocalizedCombatText("unyielding")): void {
     const { player, enemies } = game;
     let hitCount = 0;
 
@@ -941,7 +949,7 @@ class CombatSystem {
     game.playSound("hit");
   }
 
-  castGuardianBladeJudgment(game) {
+  castGuardianBladeJudgment(game: CombatGame): void {
     const { player, bullets } = game;
     const projectileCount = 16 + player.guardianJudgmentArrowCount * 2;
     const rotationOffset = game.survivalTime * 0.55;
@@ -949,7 +957,7 @@ class CombatSystem {
     for (let index = 0; index < projectileCount; index += 1) {
       const angle = rotationOffset + (Math.PI * 2 * index) / projectileCount;
       bullets.push(
-        new window.SurvivorGame.Bullet({
+        createBullet({
           x: player.x + Math.cos(angle) * 18,
           y: player.y + Math.sin(angle) * 18,
           angle,
@@ -980,7 +988,7 @@ class CombatSystem {
     game.playSound("hit");
   }
 
-  tickGuardianCitadel(game, deltaTime) {
+  tickGuardianCitadel(game: CombatGame, deltaTime: number): void {
     const { player, enemies, bullets } = game;
     const citadel = player.guardianCitadel;
     if (!citadel) {
@@ -1015,7 +1023,7 @@ class CombatSystem {
 
       for (const angleOffset of [-0.06, 0, 0.06]) {
         bullets.push(
-          new window.SurvivorGame.Bullet({
+          createBullet({
             x: tower.x,
             y: tower.y,
             angle: tower.angle + angleOffset,
@@ -1033,12 +1041,12 @@ class CombatSystem {
     }
   }
 
-  tickMageEchoes(game, deltaTime) {
+  tickMageEchoes(game: CombatGame, deltaTime: number): void {
     if (!game.mageEchoCasts?.length) {
       return;
     }
 
-    const triggeredEchoes = [];
+    const triggeredEchoes: Vec2[] = [];
     game.mageEchoCasts = game.mageEchoCasts.filter((echo) => {
       echo.delay -= deltaTime;
       if (echo.delay > 0) {
@@ -1066,7 +1074,7 @@ class CombatSystem {
     }
   }
 
-  triggerMageEchoResonance(game, x, y) {
+  triggerMageEchoResonance(game: CombatGame, x: number, y: number): void {
     const { player, enemies } = game;
     const radius = 84;
     const damage = player.damage * 0.78;
@@ -1091,7 +1099,7 @@ class CombatSystem {
     }
   }
 
-  getMageTwinPosition(player, time) {
+  getMageTwinPosition(player: CombatPlayer, time: number): Vec2 {
     const angle = time * 1.25 + Math.PI * 0.5;
     return {
       x: player.x + Math.cos(angle) * player.mageTwinOrbitRadius,
@@ -1099,7 +1107,7 @@ class CombatSystem {
     };
   }
 
-  getMageChoirPositions(player, time) {
+  getMageChoirPositions(player: CombatPlayer, time: number): Array<Vec2 & { index: number }> {
     return Array.from({ length: player.mageChoirAspectCount }, (_, index) => {
       const angle = time * 0.95 + (Math.PI * 2 * index) / player.mageChoirAspectCount;
       const radius = player.mageTwinOrbitRadius + 38;
@@ -1111,7 +1119,7 @@ class CombatSystem {
     });
   }
 
-  castLightning(game) {
+  castLightning(game: CombatGame): void {
     const { player, enemies } = game;
     const lightning = player.weapons.lightning;
 
@@ -1119,7 +1127,9 @@ class CombatSystem {
     if (!lightning.enabled || lightning.level <= 0 || lightning.cooldown > 0 || enemies.length === 0 || player.mana < manaCost) {
       return;
     }
-    const spriteAngle = Number.isFinite(player.currentAngle) ? player.currentAngle : 0;
+    const spriteAngle = Number.isFinite(player.currentAngle ?? NaN)
+      ? (player.currentAngle as number)
+      : 0;
     const muzzle = this.getMageMuzzle(player, spriteAngle, this.getAssaultWalkFrame(game));
     player.muzzleX = muzzle.x;
     player.muzzleY = muzzle.y;
@@ -1136,7 +1146,7 @@ class CombatSystem {
     game.triggerScreenShake(Math.min(5.8, 3.4 + lightning.level * 0.45), 0.12);
   }
 
-  castMageLightningFromSource(game, source, damageMultiplier = 1, isEcho = false, extraChains = 0) {
+  castMageLightningFromSource(game: CombatGame, source: Vec2 & { sourceKind?: string }, damageMultiplier = 1, isEcho = false, extraChains = 0): number | false {
     const { player, enemies } = game;
     const lightning = player.weapons.lightning;
     const thunder = combatBuild.evolved(player, "lightning");
@@ -1187,8 +1197,8 @@ class CombatSystem {
     return targets.length;
   }
 
-  getLightningTargets(source, enemies, pending, limit, range) {
-    const targets = [];
+  getLightningTargets(source: Vec2, enemies: CombatEnemy[], pending: Set<unknown>, limit: number, range: number): CombatEnemy[] {
+    const targets: CombatEnemy[] = [];
     const visited = new Set();
     let origin = source;
     while (targets.length < limit) {
@@ -1212,7 +1222,7 @@ class CombatSystem {
     return targets;
   }
 
-  updateBullets(game, deltaTime) {
+  updateBullets(game: CombatGame, deltaTime: number): void {
     for (const bullet of game.bullets) {
       bullet.update(deltaTime);
 
@@ -1228,14 +1238,14 @@ class CombatSystem {
     }
   }
 
-  updateLightningEffects(game, deltaTime) {
+  updateLightningEffects(game: CombatGame, deltaTime: number): void {
     game.lightningEffects = game.lightningEffects.filter((effect) => {
       effect.life -= deltaTime;
       return effect.life > 0;
     });
   }
 
-  updatePlayerAim(game) {
+  updatePlayerAim(game: CombatGame): void {
     const { player, enemies, pendingRemovals } = game;
     const target = this.getNearestAimTarget(player, enemies, pendingRemovals);
     if (!target) {
@@ -1246,8 +1256,8 @@ class CombatSystem {
     player.currentAngle = player.aimAngle;
   }
 
-  getNearestEnemyInRange(source, enemies, range, pendingRemovals) {
-    let nearest = null;
+  getNearestEnemyInRange(source: Vec2, enemies: CombatEnemy[], range: number, pendingRemovals: Set<unknown>): CombatEnemy | null {
+    let nearest: CombatEnemy | null = null;
     let nearestDistance = Infinity;
 
     for (const enemy of enemies) {
@@ -1261,11 +1271,11 @@ class CombatSystem {
     return nearest;
   }
 
-  getNearestEnemies(source, enemies, limit, pendingRemovals) {
-    const nearest = [];
+  getNearestEnemies(source: Vec2, enemies: CombatEnemy[], limit: number, pendingRemovals: Set<unknown>): CombatEnemy[] {
+    const nearest: Array<{ enemy: CombatEnemy; distanceSq: number }> = [];
     const maxTargets = Math.max(0, limit);
     if (maxTargets <= 0) {
-      return nearest;
+      return [];
     }
 
     for (const enemy of enemies) {
@@ -1289,8 +1299,8 @@ class CombatSystem {
     return nearest.map((item) => item.enemy);
   }
 
-  getNearestAimTarget(source, enemies, pendingRemovals) {
-    let nearest = null;
+  getNearestAimTarget(source: Vec2, enemies: CombatEnemy[], pendingRemovals: Set<unknown>): CombatEnemy | null {
+    let nearest: CombatEnemy | null = null;
     let nearestDistance = Infinity;
 
     for (const enemy of enemies) {
@@ -1304,14 +1314,14 @@ class CombatSystem {
     return nearest;
   }
 
-  lerpAngle(from, to, amount) {
+  lerpAngle(from: number, to: number, amount: number): number {
     let diff = to - from;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     return from + diff * amount;
   }
 
-  updateBossAttacks(game, deltaTime) {
+  updateBossAttacks(game: CombatGame, deltaTime: number): void {
     const { player, enemies, bossProjectiles } = game;
     const profile = codexConfig.originalBoss;
     for (const enemy of enemies) {
@@ -1322,7 +1332,7 @@ class CombatSystem {
       const hpRatio = Math.max(0, enemy.hp / Math.max(1, enemy.maxHp));
       const nextPhase = hpRatio <= profile.phases[1] ? 3 : hpRatio <= profile.phases[0] ? 2 : 1;
       if (nextPhase > enemy.bossPhase) {
-        const isEnglish = window.game?.i18n?.getLanguage?.() === "en";
+        const isEnglish = combatI18nEn();
         enemy.bossPhase = nextPhase;
         enemy.attackTimer = 0.35;
         game.addFloatingText(enemy.x, enemy.y - enemy.radius - 24, nextPhase === 3 ? (isEnglish ? "FURY" : "ЯРОСТЬ") : (isEnglish ? `PHASE ${nextPhase}` : `ФАЗА ${nextPhase}`), "#ff8cf5", 1.2);
@@ -1332,7 +1342,7 @@ class CombatSystem {
       }
 
       if (!enemy.enraged && enemy.bossFightTime >= profile.enrage) {
-        const isEnglish = window.game?.i18n?.getLanguage?.() === "en";
+        const isEnglish = combatI18nEn();
         enemy.enraged = true;
         game.addFloatingText(enemy.x, enemy.y - enemy.radius - 34, isEnglish ? "ENRAGED" : "БЕШЕНСТВО", "#ff3c52", 1.5);
         game.spawnImpactEffect(enemy.x, enemy.y, 2.8, "#ff354f");
@@ -1366,7 +1376,7 @@ class CombatSystem {
         const spreadStep = Math.min(0.34, 0.13 + tier * 0.018);
         for (let i = 0; i < shots; i += 1) {
           const offset = shots === 1 ? 0 : (i - (shots - 1) / 2) * spreadStep;
-          bossProjectiles.push(new window.SurvivorGame.BossProjectile({
+          bossProjectiles.push(createBossProjectile({
             x: enemy.x,
             y: enemy.y,
             angle: angleToPlayer + offset,
@@ -1397,7 +1407,7 @@ class CombatSystem {
     }
   }
 
-  updateEnemyAttacks(game, deltaTime) {
+  updateEnemyAttacks(game: CombatGame, deltaTime: number): void {
     for (const enemy of game.enemies) {
       if (game.pendingRemovals.has(enemy) || enemy.isBoss || enemy.behavior !== "artillery") continue;
       if (enemy.specFrozenUntil > game.survivalTime) continue;
@@ -1406,7 +1416,7 @@ class CombatSystem {
       if (enemy.rangedAttackTimer > 0 || distance < 150 || distance > 620) continue;
 
       const angle = Math.atan2(game.player.y - enemy.y, game.player.x - enemy.x);
-      game.bossProjectiles.push(new window.SurvivorGame.BossProjectile({
+      game.bossProjectiles.push(createBossProjectile({
         x: enemy.x,
         y: enemy.y,
         angle,
@@ -1423,10 +1433,10 @@ class CombatSystem {
     }
   }
 
-  fireRadialBurst(game, enemy, count, speed) {
+  fireRadialBurst(game: CombatGame, enemy: CombatEnemy, count: number, speed: number): void {
     const offset = game.survivalTime * 0.7;
     for (let index = 0; index < count; index += 1) {
-      game.bossProjectiles.push(new window.SurvivorGame.BossProjectile({
+      game.bossProjectiles.push(createBossProjectile({
         x: enemy.x,
         y: enemy.y,
         angle: offset + (Math.PI * 2 * index) / count,
@@ -1440,7 +1450,7 @@ class CombatSystem {
     }
   }
 
-  spawnBossMinions(game, boss, count) {
+  spawnBossMinions(game: CombatGame, boss: CombatEnemy, count: number): void {
     const waveConfig = game.spawnSystem.getCurrentWave();
     for (let index = 0; index < count; index += 1) {
       const angle = (Math.PI * 2 * index) / count + Math.random() * 0.35;
@@ -1448,10 +1458,10 @@ class CombatSystem {
       const baseType = game.spawnSystem.pickWaveEnemy(game.difficultyTime, { forceType: typeName });
       const config = game.spawnSystem.scaleEnemyConfig(baseType, {
         ...waveConfig,
-        hpScale: (waveConfig.hpScale || 1) * 0.72,
-        damageScale: (waveConfig.damageScale || 1) * 0.82,
+        hpScale: (Number(waveConfig.hpScale) || 1) * 0.72,
+        damageScale: (Number(waveConfig.damageScale) || 1) * 0.82,
       });
-      const minion = new window.SurvivorGame.Enemy(
+      const minion = createEnemy(
         clamp(boss.x + Math.cos(angle) * 105, config.radius, game.worldWidth - config.radius),
         clamp(boss.y + Math.sin(angle) * 105, config.radius, game.worldHeight - config.radius),
         config
@@ -1462,7 +1472,7 @@ class CombatSystem {
     }
   }
 
-  updateBossProjectiles(game, deltaTime) {
+  updateBossProjectiles(game: CombatGame, deltaTime: number): void {
     game.bossProjectiles = game.bossProjectiles.filter((proj) => {
       proj.update(deltaTime);
       return !proj.isExpired(game.worldWidth, game.worldHeight);
