@@ -1,101 +1,16 @@
 // @ts-nocheck
-/** Auto-ported from legacy/classic/game.js — classic engine (phase 5). */
+/** Classic engine port — shared math/world; edition-specific balance via classic/world. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import { circlesOverlap, clamp, distance } from "@shared/math";
+import {
+  getNearestEnemy,
+  getRandomSpawnPoint,
+  pickEnemyType,
+} from "@game/classic/world";
 
 ensureSurvivorGame();
 
 window.SurvivorGame = window.SurvivorGame || {};
-
-function distance(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function circlesOverlap(a, b) {
-  return distance(a, b) <= a.radius + b.radius;
-}
-
-function getNearestEnemy(origin, enemies) {
-  let nearestEnemy = null;
-  let bestDistance = Infinity;
-
-  for (const enemy of enemies) {
-    const currentDistance = distance(origin, enemy);
-    if (currentDistance < bestDistance) {
-      bestDistance = currentDistance;
-      nearestEnemy = enemy;
-    }
-  }
-
-  return nearestEnemy;
-}
-
-function getRandomSpawnPoint(width, height, padding = 30, offsetX = 0, offsetY = 0) {
-  const side = Math.floor(Math.random() * 4);
-  if (side === 0) return { x: offsetX + Math.random() * width, y: offsetY - padding };
-  if (side === 1) return { x: offsetX + width + padding, y: offsetY + Math.random() * height };
-  if (side === 2) return { x: offsetX + Math.random() * width, y: offsetY + height + padding };
-  return { x: offsetX - padding, y: offsetY + Math.random() * height };
-}
-
-function pickEnemyType(difficultyTime, options = {}) {
-  const forceBoss = Boolean(options.forceBoss);
-  const forceType = options.forceType || null;
-
-  if (forceBoss) {
-    return {
-      type: "boss",
-      isBoss: true,
-      radius: 34,
-      speed: 62 + difficultyTime * 0.15,
-      hp: 2000 + difficultyTime * 12,
-      damage: 20,
-      xpValue: 24,
-      coinValue: 15,
-      color: "#b13cff",
-    };
-  }
-
-  if (forceType === "tank") {
-    return {
-      type: "tank",
-      radius: 24,
-      speed: 64 + difficultyTime * 0.18,
-      hp: 120 + difficultyTime * 1.8,
-      damage: 24,
-      xpValue: 4,
-      coinValue: 4,
-      color: "#c74646",
-    };
-  }
-
-  if (forceType === "runner") {
-    return {
-      type: "runner",
-      radius: 12,
-      speed: 160 + difficultyTime * 0.32,
-      hp: 26 + difficultyTime * 0.55,
-      damage: 7,
-      xpValue: 2,
-      coinValue: 3,
-      color: "#ff7a6b",
-    };
-  }
-
-  return {
-    type: "grunt",
-    radius: 16,
-    speed: 88 + difficultyTime * 0.38,
-    hp: 35 + difficultyTime * 0.8,
-    damage: 9,
-    xpValue: 1,
-    coinValue: 1,
-    color: "#ea5b5b",
-  };
-}
 
 window.SurvivorGame.distance = distance;
 window.SurvivorGame.clamp = clamp;
@@ -103,9 +18,6 @@ window.SurvivorGame.circlesOverlap = circlesOverlap;
 window.SurvivorGame.getNearestEnemy = getNearestEnemy;
 window.SurvivorGame.getRandomSpawnPoint = getRandomSpawnPoint;
 window.SurvivorGame.pickEnemyType = pickEnemyType;
-
-;
-﻿window.SurvivorGame = window.SurvivorGame || {};
 
 class I18n {
   constructor() {

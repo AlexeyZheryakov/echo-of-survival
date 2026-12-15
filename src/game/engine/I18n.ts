@@ -1,9 +1,9 @@
 // @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
+import { LANG_STORAGE_KEY } from "@platform/save/keys";
 
 class I18n {
   constructor() {
-    this.storageKey = "survivor-game-lang-v1";
+    this.storageKey = LANG_STORAGE_KEY;
     this.translations = {
       ru: {
         updates: {

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Remaster bootstrap — registers typed modules on SurvivorGame and starts the run.
  */
@@ -122,23 +121,44 @@ const game = new GameEngine({
 });
 
 window.game = game;
-window.SurvivorGame.RemasterUI.init(game);
+
+const remasterUI = sg.RemasterUI as {
+  init: (engine: GameEngine) => void;
+  enabled: () => boolean;
+};
+remasterUI.init(game);
+
+type LoadingScreenApi = {
+  load: (
+    engine: GameEngine,
+    options: {
+      mode: string;
+      remaster: boolean;
+      initialize: () => unknown;
+      apply: () => void;
+    },
+  ) => Promise<void>;
+};
 
 (async () => {
   try {
-    await window.SurvivorGame.LoadingScreen.load(game, {
+    const loading = sg.LoadingScreen as LoadingScreenApi;
+    await loading.load(game, {
       mode: "startup",
-      remaster: window.SurvivorGame.RemasterUI.enabled(),
-      initialize: () => game.initializePlatform(),
+      remaster: remasterUI.enabled(),
+      initialize: () =>
+        (game as GameEngine & { initializePlatform: () => unknown }).initializePlatform(),
       apply: () => {
-        game.start();
-        game.completeStartup();
+        (game as GameEngine & { start: () => void }).start();
+        (game as GameEngine & { completeStartup: () => void }).completeStartup();
       },
     });
-    game.platform.markReady();
+    const platform = (game as GameEngine & { platform?: { markReady: () => void } })
+      .platform;
+    platform?.markReady();
   } catch (error) {
     console.error("Game bootstrap failed:", error);
   }
 })();
 
-window.SurvivorGame.GameEngineReady = true;
+sg.GameEngineReady = true;
