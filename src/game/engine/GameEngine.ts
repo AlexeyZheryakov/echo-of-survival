@@ -41,6 +41,7 @@ import {
   turretInterval,
   turretIntervals,
 } from "@game/balance";
+import { publishSessionSnapshot } from "@game/sessionBridge";
 
 class GameEngine {
   constructor({
@@ -569,6 +570,24 @@ class GameEngine {
     this.refreshStartScreen();
     this.loadLeaderboardTab(this.leaderboardActiveMetric);
     this.checkDailyRewardOnEntry();
+    this.publishBridgeSnapshot("start_screen");
+  }
+
+  publishBridgeSnapshot(phase) {
+    try {
+      const wave = this.spawnSystem?.getWaveState?.()?.number ?? 1;
+      publishSessionSnapshot({
+        phase,
+        edition: "remaster",
+        wave,
+        elapsedSec: this.survivalTime || 0,
+        coins: this.metaState?.totalCoins ?? 0,
+        playerHp: this.player?.hp ?? 0,
+        playerMaxHp: this.player?.maxHp ?? 0,
+      });
+    } catch {
+      /* bridge is best-effort for React hosts */
+    }
   }
 
   setGraphicsSprites(remaster) {
@@ -4586,6 +4605,7 @@ class GameEngine {
 
   start() {
     this.gameLoop.start();
+    this.publishBridgeSnapshot(this.isInStartScreen ? "start_screen" : "running");
   }
 
   update(deltaTime, frameTime = deltaTime) {
@@ -7275,6 +7295,7 @@ class GameEngine {
     this.gameOverPanelElement.setAttribute("aria-hidden", "false");
     this.updateRewardedButton();
     this.syncGameplayState();
+    this.publishBridgeSnapshot("game_over");
   }
 
   hideGameOver() {

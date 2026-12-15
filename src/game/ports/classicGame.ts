@@ -1,6 +1,7 @@
 // @ts-nocheck
 /** Classic engine port — shared math/world; edition-specific balance via classic/world. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import { LANG_STORAGE_KEY } from "@platform/save/keys";
 import { circlesOverlap, clamp, distance } from "@shared/math";
 import {
   getNearestEnemy,
@@ -21,7 +22,7 @@ window.SurvivorGame.pickEnemyType = pickEnemyType;
 
 class I18n {
   constructor() {
-    this.storageKey = "survivor-game-lang-v1";
+    this.storageKey = LANG_STORAGE_KEY;
     this.translations = {
       ru: {
         documentTitle: "Эхо выживания",
