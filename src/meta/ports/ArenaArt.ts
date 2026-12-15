@@ -1,20 +1,39 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/ArenaArt.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
 
 ensureSurvivorGame();
 
+type Flipbook = { columns: number; rows: number; frames: number };
+type ArenaLocation = { id: string; floor?: unknown };
+type Burst = { key: string; x: number; y: number; size: number; angle?: number; time: number };
+// any: arena effect blobs from GameEngine / Arena port
+type ArenaEffect = {
+  kind: string;
+  x: number;
+  y: number;
+  angle: number;
+  radius: number;
+  length: number;
+  color: string;
+  age: number;
+  warn: number;
+  duration: number;
+  spent?: boolean;
+  origin?: { x: number; y: number };
+  owner: { arenaBoss?: { id?: string }; miniBoss?: unknown };
+};
+
 (() => {
   const tau = Math.PI * 2;
-  const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
-  const fraction = (n) => n - Math.floor(n);
-  const seed = (n) => fraction(Math.sin(n * 78.233) * 43758.5453);
+  const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
+  const fraction = (n: number) => n - Math.floor(n);
+  const seed = (n: number) => fraction(Math.sin(n * 78.233) * 43758.5453);
   const root = "./assets/arena-art";
   const fx = {
     vent: "factory-vent", rocket: "factory-rocket-impact", shard: "ice-shard-flight",
     freeze: "ice-freeze", gravity: "rift-gravity", disk: "mini-slam", dash: "mini-dash",
   };
-  const flipbooks = {
+  const flipbooks: Record<string, Flipbook> = {
     "ice-shard-impact": { columns: 4, rows: 2, frames: 8 },
     "mini-slam": { columns: 4, rows: 3, frames: 12 },
     "mini-shock": { columns: 4, rows: 3, frames: 12 },
@@ -23,17 +42,24 @@ ensureSurvivorGame();
     "rift-tear", "ice-sweep", "arena-telegraph-circle", "arena-telegraph-line", ...Object.keys(flipbooks)];
   // Offsets are for the artwork at launch. Damage centers always come from Arena.
   const emitters = Object.freeze({ factory: Object.freeze({ rocket: Object.freeze([0, -18]) }) });
-  const circle = (ctx, x, y, radius) => {
+  const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, radius: number) => {
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, tau);
   };
-  const capsule = (ctx, length, radius) => {
+  const capsule = (ctx: CanvasRenderingContext2D, length: number, radius: number) => {
     ctx.beginPath();
     ctx.roundRect(-radius, -radius, length + radius * 2, radius * 2, radius);
   };
 
   class ArenaArt {
-    constructor(game) {
+    // any: remaster game canvas host — typed fully when Arena port lands
+    game: any;
+    images: Map<string, HTMLImageElement>;
+    patterns: Map<string, unknown>;
+    staticFloors: Map<string, HTMLImageElement>;
+    bursts: Burst[] = [];
+
+    constructor(game: any) {
       this.game = game;
       this.images = new Map();
       this.patterns = new Map();
@@ -46,17 +72,17 @@ ensureSurvivorGame();
       this.preloadEffects();
     }
 
-    image(key) {
+    image(key: string): HTMLImageElement | null {
       if (!this.images.has(key)) {
         const image = new Image();
         image.src = root + "/" + key + ".webp";
         this.images.set(key, image);
       }
-      const image = this.images.get(key);
+      const image = this.images.get(key)!;
       return image.complete && image.naturalWidth ? image : null;
     }
 
-    reset(location) {
+    reset(location: ArenaLocation) {
       this.bursts = [];
       const id = location.id;
       if (!location.floor) {
@@ -69,11 +95,20 @@ ensureSurvivorGame();
       artKeys.forEach((key) => this.texture(key));
     }
 
-    texture(key) {
+    texture(key: string) {
       return this.image("fx/" + key);
     }
 
-    blit(key, x, y, width, height, opacity = 1, angle = 0, phase = 0) {
+    blit(
+      key: string,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      opacity = 1,
+      angle = 0,
+      phase = 0,
+    ) {
       const effect = key.startsWith("fx/") ? key.slice(3) : null;
       const image = effect ? this.texture(effect) : this.image(key);
       if (!image) return false;
@@ -82,7 +117,7 @@ ensureSurvivorGame();
       ctx.globalAlpha *= opacity;
       ctx.translate(x, y);
       if (angle) ctx.rotate(angle);
-      const atlas = flipbooks[effect];
+      const atlas = effect ? flipbooks[effect] : undefined;
       if (atlas) {
         const frame = Math.min(atlas.frames - 1, Math.floor(phase * atlas.frames));
         const cellWidth = image.naturalWidth / atlas.columns;
@@ -96,7 +131,7 @@ ensureSurvivorGame();
       return true;
     }
 
-    drawGround(location) {
+    drawGround(location: ArenaLocation) {
       const { game } = this;
       const { ctx, camera, width, height } = game;
       const id = location.id;
@@ -121,13 +156,13 @@ ensureSurvivorGame();
       return true;
     }
 
-    drawPerimeter(id, left, top, right, bottom) {
+    drawPerimeter(id: string, left: number, top: number, right: number, bottom: number) {
       const { ctx, worldWidth, worldHeight } = this.game;
       const atlas = this.image("maps/border-" + id);
       if (!atlas) return;
       const rift = id === "rift";
       const step = rift ? 450 : 218;
-      const sides = [
+      const sides: Array<[boolean, number, number, number, number]> = [
         [top < 154, left, right, 0, 0],
         [right > worldWidth - 154, top, bottom, worldWidth, Math.PI / 2],
         [bottom > worldHeight - 154, left, right, worldHeight, Math.PI],
@@ -153,7 +188,7 @@ ensureSurvivorGame();
       ctx.globalAlpha = 1;
     }
 
-    drawAtmosphere(id, left, top, right, bottom) {
+    drawAtmosphere(id: string, left: number, top: number, right: number, bottom: number) {
       const t = this.game.survivalTime || 0;
       const step = 360;
       const travel = id === "ice" ? 22 : 11;
@@ -167,14 +202,14 @@ ensureSurvivorGame();
       }
     }
 
-    effectKey(effect) {
+    effectKey(effect: ArenaEffect) {
       const id = effect.owner.arenaBoss?.id;
       if (effect.kind === "line") return id === "rift" ? "rift-tear" : "ice-sweep";
       if (effect.kind === "ring") return effect.owner.miniBoss ? "mini-shock" : id === "rift" ? "rift-pulse" : "factory-shock";
-      return fx[effect.kind];
+      return (fx as Record<string, string>)[effect.kind];
     }
 
-    warning(effect, isLine) {
+    warning(effect: ArenaEffect, isLine: boolean) {
       const { ctx } = this.game;
       const { x, y, angle, radius, length } = effect;
       const phase = clamp(effect.age / effect.warn, 0, 1);
@@ -206,7 +241,7 @@ ensureSurvivorGame();
       ctx.restore();
     }
 
-    drawEffects(effects) {
+    drawEffects(effects: ArenaEffect[]) {
       const { ctx } = this.game;
       ctx.save();
       for (const effect of effects) this.drawEffect(effect);
@@ -214,7 +249,7 @@ ensureSurvivorGame();
       ctx.restore();
     }
 
-    drawEffect(effect) {
+    drawEffect(effect: ArenaEffect) {
       const { ctx, worldWidth, worldHeight } = this.game;
       const { kind, x, y, color, radius, angle, length } = effect;
       const isLine = kind === "line" || kind === "dash" || kind === "shard";
@@ -224,11 +259,11 @@ ensureSurvivorGame();
         if (kind === "rocket") {
           const t = effect.age / effect.warn;
           const [ox, oy] = emitters.factory.rocket;
-          const dx = x - effect.origin.x;
-          const dy = y - effect.origin.y;
+          const dx = x - effect.origin!.x;
+          const dy = y - effect.origin!.y;
           const heading = Math.atan2(dy - Math.cos(Math.PI * t) * 145 * Math.PI, dx);
-          this.blit("fx/factory-rocket-flight", effect.origin.x + dx * t + ox * (1 - t),
-            effect.origin.y + dy * t - Math.sin(Math.PI * t) * 145 + oy * (1 - t), 91, 48, .96, heading);
+          this.blit("fx/factory-rocket-flight", effect.origin!.x + dx * t + ox * (1 - t),
+            effect.origin!.y + dy * t - Math.sin(Math.PI * t) * 145 + oy * (1 - t), 91, 48, .96, heading);
         }
         return;
       }
@@ -307,12 +342,12 @@ ensureSurvivorGame();
       }
     }
 
-    impactFor(effect, x, y) {
+    impactFor(effect: ArenaEffect, x: number, y: number) {
       const key = effect.kind === "shard" ? "ice-shard-impact" : this.effectKey(effect);
       this.burst(key, x, y, effect.kind === "shard" ? 78 : 80, effect.kind === "shard" ? effect.angle : undefined);
     }
 
-    burst(key, x, y, size, angle) {
+    burst(key: string, x: number, y: number, size: number, angle?: number) {
       if (!this.texture(key)) return false;
       if (this.bursts.length >= 24) this.bursts.shift();
       this.bursts.push({ key, x, y, size, angle, time: this.game.survivalTime });
