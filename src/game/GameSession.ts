@@ -54,3 +54,8 @@ export function getGameSession(): GameSession | null {
 export async function loadRemasterEngine(): Promise<void> {
   await import("@game/ports/remasterGame");
 }
+
+/** Dynamic import of classic engine (DOM must already be mounted). */
+export async function loadClassicEngine(): Promise<void> {
+  await import("@game/ports/classicGame");
+}

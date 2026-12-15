@@ -25,8 +25,9 @@
 
 → `src/shared`, `src/meta`, при необходимости `src/platform`
 
-## Фаза 4
+## Фаза 4–5
 
-- Движок remaster: `src/game/ports/remasterGame.ts` (`@ts-nocheck`, порт `legacy/game.js`)
-- Загрузка: `registerEngineLoader` → `edition.js` перехватывает `/legacy/game.js`
-- Фасад: `GameSession.ts` (snapshot / start / pause)
+- Remaster: `src/game/ports/remasterGame.ts`
+- Classic: `src/game/ports/classicGame.ts`
+- Загрузка: `registerEngineLoader` → перехват в `edition.js`
+- Фасад: `GameSession.ts`

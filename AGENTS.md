@@ -9,7 +9,7 @@
 - **Чистый TypeScript + canvas** — игровой цикл, бой, спавн (без React в hot path)
 - **Гибрид** UI / engine; миграция **strangler**; приоритет **remaster**, classic позже
 
-Фаза 4: remaster engine в `src/game/ports/remasterGame.ts`, meta в `src/meta/`. Classic `game.js` ещё в legacy (фаза 5).
+Фаза 5: оба движка в `src/game/ports/` (remaster + classic). `legacy/` — CSS, entry HTML, LoadingScreen (полное удаление позже).
 
 ## Куда идти за деталями
 

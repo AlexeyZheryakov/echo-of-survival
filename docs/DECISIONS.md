@@ -2,6 +2,11 @@
 
 Краткие зафиксированные решения. Новые — добавлять сверху.
 
+## ADR-008 — Phase 5 classic engine via Vite
+
+**Решение:** classic `game.js` → `src/game/ports/classicGame.ts`; `edition.js` перехватывает `/legacy/classic/game.js`. Папку `legacy/` не удаляем целиком — нужны CSS/entry/LoadingScreen.  
+**Дата:** 2026-12-15.
+
 ## ADR-007 — Phase 4 remaster engine via Vite
 
 **Решение:** `legacy/game.js` портирован в `src/game/ports/remasterGame.ts`; `edition.js` вызывает `window.__echoLoadRemasterGame` вместо script tag.  

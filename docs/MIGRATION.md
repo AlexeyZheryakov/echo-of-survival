@@ -13,7 +13,7 @@
 | **2** | React boot → `/legacy/edition.js`; Vite отдаёт `legacy/` + `assets/` (+ `/classic` map) | `npm run dev` грузит меню remaster/classic |
 | **3** | Порт `core/` → `src/meta` + `shared` (ESM/TS); dual-publish на `window.SurvivorGame` | meta на TS; save keys совместимы; edition.js skip флагов |
 | **4** | Remaster `game.js` → `src/game/ports` + GameSession facade; Vite boot вместо `/legacy/game.js` | бой из `src/game/`, без React imports |
-| **5** | Classic через edition flag; удаление `legacy/` | один движок; монолиты вырезаны |
+| **5** | Classic engine → `src/game/ports/classicGame.ts`; оба движка из Vite | edition flag; legacy оставлен для CSS/entry/shell |
 
 ## Что нельзя ломать без явной задачи
 

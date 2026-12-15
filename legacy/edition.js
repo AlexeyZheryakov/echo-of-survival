@@ -44,10 +44,23 @@
       return;
     }
     const src = script.getAttribute("src") || "";
-    // Phase 4: remaster engine ships from Vite bundle instead of /legacy/game.js
-    if (/\/legacy\/game\.js(?:\?|$)/.test(src) || src.endsWith("/legacy/game.js") || src === "/legacy/game.js") {
+    // Phase 4/5: engines ship from Vite bundles instead of legacy script tags.
+    if (
+      src === "/legacy/game.js" ||
+      src.endsWith("/legacy/game.js") ||
+      /\/legacy\/game\.js(?:\?|$)/.test(src)
+    ) {
       if (typeof window.__echoLoadRemasterGame === "function") {
         return window.__echoLoadRemasterGame();
+      }
+    }
+    if (
+      src === "/legacy/classic/game.js" ||
+      src.endsWith("/legacy/classic/game.js") ||
+      /\/legacy\/classic\/game\.js(?:\?|$)/.test(src)
+    ) {
+      if (typeof window.__echoLoadClassicGame === "function") {
+        return window.__echoLoadClassicGame();
       }
     }
     if (source.hasAttribute("async")) {
