@@ -1,5 +1,5 @@
-// @ts-nocheck — extracted from remasterGame (rewrite R2)
-import { circlesOverlap, clamp, distance } from "@shared/math";
+// @ts-nocheck — full CombatSystem typing deferred (large surface)
+import { circlesOverlap, clamp, distance as dist } from "@shared/math";
 import {
   ASSAULT_GRENADE_COOLDOWN,
   BASE_RUN_XP,
@@ -656,7 +656,7 @@ class CombatSystem {
 
     for (const enemy of enemies) {
       if (game.pendingRemovals.has(enemy)) continue;
-      if (distance(player, enemy) > radius + enemy.radius) continue;
+      if (dist(player, enemy) > radius + enemy.radius) continue;
 
       const appliedDamage = specs.magicHit(game, enemy, damage, "magicImpulse");
       hitCount += 1;
@@ -690,7 +690,7 @@ class CombatSystem {
 
     for (const enemy of enemies) {
       if (game.pendingRemovals.has(enemy)) continue;
-      if (distance(player, enemy) > radius + enemy.radius) continue;
+      if (dist(player, enemy) > radius + enemy.radius) continue;
 
       const appliedDamage = specs.magicHit(game, enemy, damage, zero ? "zero" : "aura");
       if (zero) specs.frost(game, enemy, Math.min(developmentLimits.slow, Math.max(zero.stats.slow, specStat(player, "frostSlow")) + dev(player, "slow")),
@@ -731,7 +731,7 @@ class CombatSystem {
 
     for (const enemy of enemies) {
       if (game.pendingRemovals.has(enemy)) continue;
-      const range = distance(player, enemy);
+      const range = dist(player, enemy);
       if (range > outerRadius + enemy.radius) continue;
       const bonus = (range <= radius / 2 ? specStat(player, "innerBlade") : 0)
         + (enemy.hp < enemy.maxHp * .3 ? specStat(player, "bladeFinish") : 0)
@@ -920,7 +920,7 @@ class CombatSystem {
 
     for (const enemy of enemies) {
       if (game.pendingRemovals.has(enemy)) continue;
-      const distance = distance(player, enemy);
+      const distance = dist(player, enemy);
       if (distance > radius + enemy.radius) continue;
 
       const appliedDamage = enemy.takeDamage(damage, "guardianPulse");
@@ -1252,7 +1252,7 @@ class CombatSystem {
 
     for (const enemy of enemies) {
       if (pendingRemovals.has(enemy)) continue;
-      const distance = distance(source, enemy);
+      const distance = dist(source, enemy);
       if (distance > range || distance >= nearestDistance) continue;
       nearest = enemy;
       nearestDistance = distance;
@@ -1295,7 +1295,7 @@ class CombatSystem {
 
     for (const enemy of enemies) {
       if (pendingRemovals.has(enemy)) continue;
-      const distance = distance(source, enemy);
+      const distance = dist(source, enemy);
       if (distance >= nearestDistance) continue;
       nearest = enemy;
       nearestDistance = distance;
@@ -1402,7 +1402,7 @@ class CombatSystem {
       if (game.pendingRemovals.has(enemy) || enemy.isBoss || enemy.behavior !== "artillery") continue;
       if (enemy.specFrozenUntil > game.survivalTime) continue;
       enemy.rangedAttackTimer = Math.max(0, (enemy.rangedAttackTimer || 0) - deltaTime);
-      const distance = distance(enemy, game.player);
+      const distance = dist(enemy, game.player);
       if (enemy.rangedAttackTimer > 0 || distance < 150 || distance > 620) continue;
 
       const angle = Math.atan2(game.player.y - enemy.y, game.player.x - enemy.x);

@@ -419,18 +419,7 @@ class SpawnSystem {
       },
     ];
 
-    this.spawnTimer = 0;
-    this.waveIndex = 0;
-    this.waveElapsed = 0;
-    this.restTimer = 0;
-    this.bossSpawned = false;
-    this.waveBoss = null;
-    this.bossDefeatedThisWave = false;
-    this.waveFinished = false;
-    this.spawnHealthCutoff = null;
-    this.spawnCountMultiplier = 1;
-    this.cursedWaves = new CursedWaveSystem();
-    this.operationGate = null;
+    this.reset();
   }
 
   reset(): void {

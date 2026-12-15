@@ -1,43 +1,270 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
+// extracted from remasterGame (rewrite)
 import {
   ASSAULT_GRENADE_COOLDOWN,
   BASE_RUN_XP,
   CLASS_START,
   CONTINUOUS_HEAL_LIMIT,
-  META_RANKS,
   MAGE_BARRIER,
-  MAGE_ECHO_IMPULSE,
   MAGE_HEALTH_PER_MANA_RANK,
-  MAGE_LIGHTNING,
-  NOVA_DAMAGE_MANA_LIMIT,
   PRIMARY_TIMING,
   SPECIALIZATION_XP_FACTOR,
   SHIELD_HEAL_COOLDOWN,
-  TURRET_MIN_INTERVAL,
-  archiveModule,
   combatBuild,
-  codexConfig,
   development,
   developmentLimits,
   dev,
-  economy,
-  grenadeInterval,
   guardianPermanentReduction,
-  lightningInterval,
-  mageImpulseDamage,
   mageManaRegeneration,
-  manaCostFactor,
-  missionBoard,
   specStat,
   specs,
-  turretInterval,
-  turretIntervals,
 } from "@game/balance";
 
+type ClassType = keyof typeof CLASS_START;
+
+type ClassPalette = {
+  primary: string;
+  secondary: string;
+  glow: string;
+};
+
+type WeaponSlotState = {
+  enabled: boolean;
+  level: number;
+  cooldown: number;
+};
+
+type WeaponsState = {
+  blaster: WeaponSlotState;
+  staff: WeaponSlotState;
+  aura: WeaponSlotState;
+  lightning: WeaponSlotState;
+  turret: WeaponSlotState;
+  swords: WeaponSlotState;
+};
+
+type ContinuousHealEntry = {
+  time: number;
+  amount: number;
+};
+
+type MetaUpgradeBonuses = {
+  damageBoost?: number;
+  speedBoost?: number;
+  vitalityBoost?: number;
+  magnetBoost?: number;
+};
+
+type ClassApplyConfig = {
+  classType: ClassType;
+  title: string;
+  palette: ClassPalette;
+};
+
+type PrimaryIntervalOptions = {
+  fireRate?: number;
+  overdrive?: number;
+  sustained?: boolean;
+};
+
+type PlayerCombatBuild = {
+  game: {
+    survivalTime: number;
+    runReports?: {
+      damage: (amount: number, cause: unknown, lethal: boolean) => void;
+      heal: (amount: number) => void;
+    };
+    archive?: { hurt: () => void };
+  };
+  onBlock: () => void;
+  onPlayerHit: () => void;
+  config: { limits: { damageFactor: number } };
+};
+
+type PlayerDevelopmentProfile = {
+  stanceUntil?: number;
+  stats?: Record<string, number>;
+  counters?: Record<string, number>;
+  cooldowns?: Record<string, number>;
+  frontierUsed?: boolean;
+};
+
+type MissionBoardPort = {
+  record: (metric: string, value: number) => void;
+};
+
+type RunActivitiesPort = {
+  modifier: (key: string) => number;
+  onDamage?: () => void;
+};
+
+type GuardianCitadelState = {
+  life: number;
+} & Record<string, unknown>;
+
+type TurretState = {
+  hp: number;
+  maxHp: number;
+} & Record<string, unknown>;
+
+type TakeDamageResult = {
+  applied: boolean;
+  blocked: boolean;
+  absorbed?: number;
+  amount: number;
+};
+
+type SurvivorGameWindow = {
+  SurvivorGame: {
+    SpecializationConfig: { level: number };
+  };
+};
 
 class Player {
-  constructor(x, y) {
+  x: number;
+  y: number;
+  radius: number;
+  spawned: boolean;
+
+  classType: ClassType;
+  classLabel: string;
+  classPalette: ClassPalette;
+
+  maxHp: number;
+  hp: number;
+  maxHealthFactor: number;
+  speed: number;
+  damage: number;
+  fireRate: number;
+  fireCooldown: number;
+  aimAngle: number;
+  currentAngle: number;
+  moveAngle: number;
+  isMoving: boolean;
+  level: number;
+  xp: number;
+  xpToNextLevel: number;
+  magnetRange: number;
+  bulletSizeMultiplier: number;
+  xpGainMultiplier: number;
+  coinGainMultiplier: number;
+  bulletPierceCount: number;
+  echoShockwaveEnabled: boolean;
+  crossClassAbility: string | null;
+
+  weapons: WeaponsState;
+
+  invulnerabilityTimer: number;
+  collisionDamageCooldown: number;
+  continuousHeals: ContinuousHealEntry[];
+  continuousHealStart: number;
+  continuousHealTotal: number;
+
+  turrets: TurretState[];
+  maxTurrets: number;
+  turretRedeployTimers: [number, number];
+  turretDestroyedRedeployBonus: number;
+  curseRewardMultiplier: number;
+  bossDamageMultiplier: number;
+  turretRange: number;
+  assaultBlasterDamageMultiplier: number;
+  assaultBlasterRateBonus: number;
+  assaultTurretHealthBonus: number;
+  assaultTurretFireRateMultiplier: number;
+  assaultTurretDeployBonus: number;
+  assaultGrenadeCooldown: number;
+  assaultGrenadeTimer: number;
+  assaultGrenadeRadiusBonus: number;
+  assaultGrenadeDamageMultiplier: number;
+  assaultGrenadeCount: number;
+  assaultRageEnabled: boolean;
+  assaultRage: number;
+  assaultRageMax: number;
+  assaultRageActive: boolean;
+  assaultRageDuration: number;
+  assaultRageTimer: number;
+  assaultRageExtensionLeft: number;
+  assaultBerserkEnabled: boolean;
+  assaultBerserk: number;
+  assaultBerserkMax: number;
+  assaultBerserkActive: boolean;
+  assaultBerserkDuration: number;
+  assaultBerserkTimer: number;
+  assaultRageKillRateBonus?: number;
+
+  magicImpulseCounter: number;
+  mageEchoImpulseReadyAt: number;
+  magicImpulseEvery: number;
+  magicImpulseRadius: number;
+  maxMana: number;
+  mana: number;
+  manaRegen: number;
+  lightningManaCost: number;
+  lightningMetaDiscount: number;
+  manaPerXPOrb: number;
+  lightningDamageMultiplier: number;
+  lightningExtraChains: number;
+  lightningCooldownBonus: number;
+  mageEchoEnabled: boolean;
+  mageEchoDamageMultiplier: number;
+  mageEchoDelay: number;
+  mageEchoSpread: number;
+  mageDualityEnabled: boolean;
+  mageTwinOrbitRadius: number;
+  mageTwinDelay: number;
+  mageChoirEnabled: boolean;
+  mageChoirAspectCount: number;
+  mageChoirDamageMultiplier: number;
+  mageChoirExtraChains: number;
+  mageNovaMinMana: number;
+  mageNovaRadius: number;
+  mageNovaPush: number;
+  mageBarrierHp: number;
+  mageBarrierUntil: number;
+  mageBarrierReadyAt: number;
+
+  shieldBlockCooldown: number;
+  shieldBlockTimer: number;
+  shieldHealReadyAt: number;
+
+  guardianVolleyCooldown: number;
+  guardianVolleyTimer: number;
+  guardianDamageReduction: number;
+  guardianSwordRadiusBonus: number;
+  guardianSwordSpeedMultiplier: number;
+  guardianVolleyArrowBonus: number;
+  guardianBoltDamageMultiplier: number;
+  guardianVolleyDamageMultiplier: number;
+  guardianFortitudeEnabled: boolean;
+  guardianFortitude: number;
+  guardianFortitudeMax: number;
+  guardianFortitudeDecayDelay: number;
+  guardianFortitudeDecayTimer: number;
+  guardianUnyieldingActive: boolean;
+  guardianUnyieldingDuration: number;
+  guardianUnyieldingTimer: number;
+  guardianUnyieldingExtensionLeft: number;
+  guardianBladeJudgmentEnabled: boolean;
+  guardianCitadelEnabled: boolean;
+  guardianCitadelCooldown: number;
+  guardianCitadelCooldownTimer: number;
+  guardianCitadelDuration: number;
+  guardianCitadel: GuardianCitadelState | null;
+  guardianCitadelRadius: number;
+  guardianCitadelDamageReduction: number;
+  guardianUnyieldingDamageReduction: number;
+  guardianSwordDamageMultiplier: number;
+  guardianUnyieldingSwordDamageMultiplier: number;
+  guardianUnyieldingSwordSpeedMultiplier: number;
+  guardianJudgmentDamageMultiplier: number;
+  guardianJudgmentArrowCount: number;
+  guardianCitadelBallistaDamageMultiplier: number;
+
+  combatBuild?: PlayerCombatBuild;
+  development?: PlayerDevelopmentProfile;
+  missionBoard?: MissionBoardPort;
+  runActivities?: RunActivitiesPort;
+
+  constructor(x: number, y: number) {
     this.x = x;
     this.y = y;
     this.radius = 18;
@@ -188,7 +415,7 @@ class Player {
     this.guardianCitadelBallistaDamageMultiplier = 1;
   }
 
-  applyMetaBonuses(metaUpgrades) {
+  applyMetaBonuses(metaUpgrades: MetaUpgradeBonuses): void {
     if (this.classType === "assault") {
       this.damage += (metaUpgrades.damageBoost ?? 0) * 4;
       this.speed += (metaUpgrades.speedBoost ?? 0) * 6;
@@ -211,7 +438,7 @@ class Player {
     this.hp = this.maxHp;
   }
 
-  applyClass(config) {
+  applyClass(config: ClassApplyConfig): void {
     this.classType = config.classType;
     this.classLabel = config.title;
     this.classPalette = config.palette;
@@ -221,14 +448,14 @@ class Player {
     this.damage = start.damage;
   }
 
-  activateMageBarrier(manaSpent, now) {
+  activateMageBarrier(manaSpent: number, now: number): void {
     if (this.hp <= 0 || manaSpent + 1e-9 < MAGE_BARRIER.minimumMana || now < this.mageBarrierReadyAt) return;
     this.mageBarrierHp = this.maxHp * MAGE_BARRIER.health;
     this.mageBarrierUntil = now + MAGE_BARRIER.duration;
     this.mageBarrierReadyAt = now + MAGE_BARRIER.cooldown;
   }
 
-  applyRunHealthFactor(factor) {
+  applyRunHealthFactor(factor: number): void {
     if (factor === this.maxHealthFactor) return;
     const ratio = factor / this.maxHealthFactor;
     this.maxHealthFactor = factor;
@@ -236,22 +463,26 @@ class Player {
     this.hp = Math.min(this.maxHp, this.hp * ratio);
   }
 
-  changeMaxHealth(amount) {
+  changeMaxHealth(amount: number): number {
     const scaled = amount * this.maxHealthFactor;
     this.maxHp = Math.max(1, this.maxHp + scaled);
     this.hp = Math.min(this.hp, this.maxHp);
     return scaled;
   }
 
-  usesStaff() {
+  usesStaff(): boolean {
     return this.weapons.staff.enabled && specs.data(this)?.weapon !== "blaster";
   }
 
-  usesBlaster() {
+  usesBlaster(): boolean {
     return this.weapons.blaster.enabled && !this.usesStaff();
   }
 
-  primaryInterval({ fireRate = this.fireRate, overdrive = this.assaultBlasterRateBonus, sustained = false } = {}) {
+  primaryInterval({
+    fireRate = this.fireRate,
+    overdrive = this.assaultBlasterRateBonus,
+    sustained = false,
+  }: PrimaryIntervalOptions = {}): number {
     if (this.usesStaff()) {
       return Math.max(PRIMARY_TIMING.staffFloor, fireRate + 0.015 - (this.weapons.staff.level - 1) * 0.006);
     }
@@ -266,15 +497,15 @@ class Player {
     return Math.max(floor, Math.max(PRIMARY_TIMING.assaultFloor, delay) / speed);
   }
 
-  schedulePrimaryAttack() {
+  schedulePrimaryAttack(): void {
     this.fireCooldown = Math.max(0, this.primaryInterval() + this.fireCooldown);
   }
 
-  isShieldBlockReady() {
+  isShieldBlockReady(): boolean {
     return this.classType === "guardian" && this.shieldBlockTimer <= 0;
   }
 
-  consumeShieldBlock() {
+  consumeShieldBlock(): void {
     this.shieldBlockTimer = this.shieldBlockCooldown * specStat(this, "shieldCooldown", 1)
       * (1 - combatBuild.shieldReduction(this))
       / (combatBuild.evolved(this, "shield")?.stats.rate ?? 1);
@@ -286,10 +517,10 @@ class Player {
       this.shieldHealReadyAt = now + SHIELD_HEAL_COOLDOWN;
     }
     this.combatBuild?.onBlock();
-    if (this.development) development.effects.block(this.combatBuild.game);
+    if (this.development) development.effects.block(this.combatBuild!.game);
   }
 
-  takeDamage(amount, cause) {
+  takeDamage(amount: number, cause: unknown): TakeDamageResult {
     if (this.invulnerabilityTimer > 0) {
       return { applied: false, blocked: false, amount: 0 };
     }
@@ -304,7 +535,7 @@ class Player {
       : amount;
     const baseDamage = reducedAmount * specStat(this, "incomingDamage", 1);
     const floor = Math.ceil(amount * combatBuild.config.limits.damageFactor - 1e-9);
-    const stance = this.development?.stanceUntil > this.combatBuild?.game.survivalTime
+    const stance = (this.development?.stanceUntil ?? 0) > (this.combatBuild?.game.survivalTime ?? 0)
       ? development.config.passives.stance.resistance : 0;
     const mitigation = Math.min(developmentLimits.resistance, combatBuild.value(this, "resistance") + dev(this, "resistance") + stance);
     const resolveArmor = this.hp < this.maxHp * .35 ? dev(this, "lowArmor") : 0;
@@ -319,22 +550,22 @@ class Player {
     const previousHp = this.hp;
     this.hp = Math.max(0, this.hp - appliedAmount);
     this.combatBuild?.game.runReports?.damage(previousHp - this.hp, cause, this.hp <= 0);
-    this.runActivities?.onDamage();
+    this.runActivities?.onDamage?.();
     this.combatBuild?.game.archive?.hurt();
     this.combatBuild?.onPlayerHit();
-    if (this.development) development.effects.playerHit(this.combatBuild.game, previousHp);
+    if (this.development) development.effects.playerHit(this.combatBuild!.game, previousHp);
     return { applied: true, blocked: false, absorbed, amount: appliedAmount };
   }
 
-  heal(amount) {
+  heal(amount: number): void {
     const previousHp = this.hp;
     this.hp = Math.min(this.maxHp, this.hp + amount);
     this.combatBuild?.game.runReports?.heal(this.hp - previousHp);
   }
 
-  healContinuously(amount) {
+  healContinuously(amount: number): number {
     if (amount <= 0 || this.hp <= 0 || this.hp >= this.maxHp) return 0;
-    const now = this.combatBuild.game.survivalTime;
+    const now = this.combatBuild!.game.survivalTime;
     const history = this.continuousHeals;
     while (this.continuousHealStart < history.length && now - history[this.continuousHealStart].time >= 1 - 1e-9) {
       this.continuousHealTotal -= history[this.continuousHealStart].amount;
@@ -355,24 +586,24 @@ class Player {
     return restored;
   }
 
-  gainXP(amount) {
+  gainXP(amount: number): void {
     const earned = amount * (this.runActivities?.modifier("xpGain") ?? 1);
     this.xp += earned;
     this.missionBoard?.record("xp", earned);
   }
 
-  canLevelUp() {
+  canLevelUp(): boolean {
     return this.xp >= this.xpToNextLevel;
   }
 
-  levelUp() {
+  levelUp(): void {
     this.xp -= this.xpToNextLevel;
     this.level += 1;
     const base = BASE_RUN_XP[this.level] ?? Math.ceil(this.xpToNextLevel * 1.24);
-    const preparingSpecialization = this.level >= 9 && this.level < window.SurvivorGame.SpecializationConfig.level;
+    const specLevel = (window as unknown as SurvivorGameWindow).SurvivorGame.SpecializationConfig.level;
+    const preparingSpecialization = this.level >= 9 && this.level < specLevel;
     this.xpToNextLevel = preparingSpecialization ? Math.ceil(base * SPECIALIZATION_XP_FACTOR) : base;
   }
 }
-
 
 export { Player };
