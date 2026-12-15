@@ -22,19 +22,12 @@
 - Rewarded / interstitial / wave-break ads
 - Поведение revive и game-over rewards
 
-## Фаза 3 — уже на TS (остальное пока legacy/core)
+## Фаза 3 — status: core на TS
 
-| Модуль | Путь |
-|--------|------|
-| RunModeConfig | `src/meta/runModeConfig.ts` |
-| Locations | `src/meta/locations.ts` |
-| RunReportsState | `src/meta/runReportsState.ts` |
-| PlayerCombatAtlases | `src/meta/playerCombatAtlases.ts` |
-| TurretMuzzle | `src/meta/turretMuzzle.ts` |
-| WaveBreakAds / AutomaticAdPacing | `src/meta/waveBreakAds.ts` |
-| shared | `src/shared/math.ts`, `edition.ts`, `locale.ts` |
-
-Установка: `installPortedMeta()` в `bootLegacyGame` до `edition.js`.
+- Hand-ports: `src/meta/*.ts` (RunModeConfig, Locations, RunReportsState, atlases, turret, wave ads) + `src/shared/*`
+- Auto-ports: `src/meta/ports/*.ts` (весь остальной `legacy/core/`, `// @ts-nocheck`, поведение сохранено)
+- Boot: `installPortedMeta(edition)` → затем `edition.js` (skip по флагам `SurvivorGame.*`)
+- CSS портов: `/legacy/core/*.css`
 
 ## Карта legacy → target
 

@@ -1,0 +1,107 @@
+[
+  {
+    "file": "AchievementsConfig.ts",
+    "flag": "AchievementsConfig",
+    "legacy": "AchievementsConfig.js"
+  },
+  {
+    "file": "Archive.ts",
+    "flag": "Archive",
+    "legacy": "Archive.js"
+  },
+  {
+    "file": "Arena.ts",
+    "flag": "Arena",
+    "legacy": "Arena.js"
+  },
+  {
+    "file": "ArenaArt.ts",
+    "flag": "ArenaArt",
+    "legacy": "ArenaArt.js"
+  },
+  {
+    "file": "CodexConfig.ts",
+    "flag": "CodexConfig",
+    "legacy": "CodexConfig.js"
+  },
+  {
+    "file": "CombatBuild.ts",
+    "flag": "CombatBuild",
+    "legacy": "CombatBuild.js"
+  },
+  {
+    "file": "CombatBuildConfig.ts",
+    "flag": "CombatBuildConfig",
+    "legacy": "CombatBuildConfig.js"
+  },
+  {
+    "file": "Development.ts",
+    "flag": "Development",
+    "legacy": "Development.js"
+  },
+  {
+    "file": "DevelopmentConfig.ts",
+    "flag": "DevelopmentConfig",
+    "legacy": "DevelopmentConfig.js"
+  },
+  {
+    "file": "MissionBoard.ts",
+    "flag": "MissionBoard",
+    "legacy": "MissionBoard.js"
+  },
+  {
+    "file": "MissionBoardConfig.ts",
+    "flag": "MissionBoardConfig",
+    "legacy": "MissionBoardConfig.js"
+  },
+  {
+    "file": "PlayerCombatArt.ts",
+    "flag": "PlayerCombatArt",
+    "legacy": "PlayerCombatArt.js"
+  },
+  {
+    "file": "RemasterEconomy.ts",
+    "flag": "RemasterEconomy",
+    "legacy": "RemasterEconomy.js"
+  },
+  {
+    "file": "RemasterInterface.ts",
+    "flag": "RemasterInterface",
+    "legacy": "RemasterInterface.js"
+  },
+  {
+    "file": "RunActivities.ts",
+    "flag": "RunActivities",
+    "legacy": "RunActivities.js"
+  },
+  {
+    "file": "RunActivitiesConfig.ts",
+    "flag": "RunActivitiesConfig",
+    "legacy": "RunActivitiesConfig.js"
+  },
+  {
+    "file": "RunModes.ts",
+    "flag": "RunModes",
+    "legacy": "RunModes.js"
+  },
+  {
+    "file": "RunReports.ts",
+    "flag": "RunReports",
+    "legacy": "RunReports.js"
+  },
+  {
+    "file": "RunReportsUI.ts",
+    "flag": "RunReportsUI",
+    "legacy": "RunReportsUI.js"
+  },
+  {
+    "file": "SpecializationConfig.ts",
+    "flag": "SpecializationConfig",
+    "legacy": "SpecializationConfig.js"
+  },
+  {
+    "file": "Specializations.ts",
+    "flag": "Specializations",
+    "legacy": "Specializations.js"
+  }
+]

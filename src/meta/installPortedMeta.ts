@@ -5,8 +5,8 @@ import { installRunReportsState } from "@meta/runReportsState";
 import { installTurretMuzzle } from "@meta/turretMuzzle";
 import { installWaveBreakAds } from "@meta/waveBreakAds";
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { GraphicsEdition } from "@shared/edition";
 
-/** Modules already published to window.SurvivorGame from TypeScript (phase 3). */
 export const PORTED_META_FLAGS = [
   "RunModeConfig",
   "Locations",
@@ -15,18 +15,49 @@ export const PORTED_META_FLAGS = [
   "TurretMuzzle",
   "AutomaticAdPacing",
   "WaveBreakAds",
+  "ArenaArt",
+  "Arena",
+  "RemasterInterface",
+  "PlayerCombatArt",
+  "RunActivitiesConfig",
+  "RunActivities",
+  "SpecializationConfig",
+  "Specializations",
+  "CombatBuildConfig",
+  "CombatBuild",
+  "RemasterEconomy",
+  "DevelopmentConfig",
+  "AchievementsConfig",
+  "Development",
+  "MissionBoardConfig",
+  "MissionBoard",
+  "CodexConfig",
+  "Archive",
+  "RunReports",
+  "RunReportsUI",
+  "RunModes",
 ] as const;
 
-/**
- * Install TS ports onto window.SurvivorGame before legacy edition.js runs.
- * edition.js skips script tags when these flags already exist.
- */
-export function installPortedMeta(): void {
+function installHandPorts(edition: GraphicsEdition): void {
   ensureSurvivorGame();
   installRunModeConfig();
   installLocations();
   installRunReportsState();
-  installPlayerCombatAtlases();
-  installTurretMuzzle();
   installWaveBreakAds();
+  if (edition === "remaster") {
+    installPlayerCombatAtlases();
+    installTurretMuzzle();
+  }
+}
+
+/**
+ * Publish TS meta onto window.SurvivorGame before legacy edition.js.
+ */
+export async function installPortedMeta(edition: GraphicsEdition): Promise<void> {
+  installHandPorts(edition);
+  if (edition === "remaster") {
+    await import("@meta/ports/loadRemaster");
+  } else {
+    await import("@meta/ports/loadClassic");
+  }
 }

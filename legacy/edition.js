@@ -177,34 +177,34 @@
 
     await load("./core/RunModeConfig.js", "RunModeConfig");
     await load("./core/Locations.js", "Locations");
-    if (!classic) await load("./core/ArenaArt.js");
-    await load("./core/Arena.js");
+    if (!classic) await load("./core/ArenaArt.js", "ArenaArt");
+    await load("./core/Arena.js", "Arena");
     await load("./core/RunReportsState.js", "RunReportsState");
     if (!classic) {
-      await load("./core/RemasterInterface.js");
+      await load("./core/RemasterInterface.js", "RemasterInterface");
       await load("./core/PlayerCombatAtlases.js", "PlayerCombatAtlases");
-      await load("./core/PlayerCombatArt.js");
+      await load("./core/PlayerCombatArt.js", "PlayerCombatArt");
       await load("./core/TurretMuzzlePoints.js", "TurretMuzzle");
-      await load("./core/RunActivitiesConfig.js");
-      await load("./core/RunActivities.js");
-      await load("./core/SpecializationConfig.js");
-      await load("./core/Specializations.js");
-      await load("./core/CombatBuildConfig.js");
-      await load("./core/CombatBuild.js");
-      await load("./core/RemasterEconomy.js");
-      await load("./core/DevelopmentConfig.js");
-      await load("./core/AchievementsConfig.js");
-      await load("./core/Development.js");
-      await load("./core/MissionBoardConfig.js");
-      await load("./core/MissionBoard.js");
-      await load("./core/CodexConfig.js");
-      await load("./core/Archive.js");
-      await load("./core/RunReports.js");
-      await load("./core/RunReportsUI.js");
+      await load("./core/RunActivitiesConfig.js", "RunActivitiesConfig");
+      await load("./core/RunActivities.js", "RunActivities");
+      await load("./core/SpecializationConfig.js", "SpecializationConfig");
+      await load("./core/Specializations.js", "Specializations");
+      await load("./core/CombatBuildConfig.js", "CombatBuildConfig");
+      await load("./core/CombatBuild.js", "CombatBuild");
+      await load("./core/RemasterEconomy.js", "RemasterEconomy");
+      await load("./core/DevelopmentConfig.js", "DevelopmentConfig");
+      await load("./core/AchievementsConfig.js", "AchievementsConfig");
+      await load("./core/Development.js", "Development");
+      await load("./core/MissionBoardConfig.js", "MissionBoardConfig");
+      await load("./core/MissionBoard.js", "MissionBoard");
+      await load("./core/CodexConfig.js", "CodexConfig");
+      await load("./core/Archive.js", "Archive");
+      await load("./core/RunReports.js", "RunReports");
+      await load("./core/RunReportsUI.js", "RunReportsUI");
     }
     await load("./core/WaveBreakAds.js", "WaveBreakAds");
     await load(classic ? "./classic/entry.js" : "./remaster-entry.js");
-    await load("./core/RunModes.js");
+    await load("./core/RunModes.js", "RunModes");
   }
 
   start().catch(fail);

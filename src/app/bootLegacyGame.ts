@@ -64,9 +64,9 @@ function loadScript(src: string): Promise<void> {
  * React loading markup must expose #loadingScreen for EchoEdition.mount.
  */
 export async function bootLegacyGame(): Promise<void> {
-  ensureDefaultEdition("remaster");
+  const edition = ensureDefaultEdition("remaster");
   document.body.classList.add("app-loading");
-  installPortedMeta();
+  await installPortedMeta(edition);
   await loadStylesheet("/legacy/loading-screen.css");
   await loadScript("/legacy/edition.js");
 }
