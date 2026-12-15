@@ -1,20 +1,21 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/Specializations.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 
 ensureSurvivorGame();
 
 (() => {
-  const { SpecializationConfig: config } = window.SurvivorGame;
+  const sg = window.SurvivorGame as SgGraph;
+  const { SpecializationConfig: config } = sg;
   const style = document.createElement("link");
   style.rel = "stylesheet";
   style.href = new URL("/legacy/core/specializations.css", location.origin).href;
   document.head.append(style);
 
-  const data = (player) => player.specialization?.definition;
-  const localize = (value, en) => en ? value.en : value.ru;
-  const otherPrimary = (weapon) => weapon === "blaster" ? "staff" : weapon === "staff" ? "blaster" : null;
-  function stat(player, key, fallback = 0) {
+  const data = (player: any) => player.specialization?.definition;
+  const localize = (value: any, en: any) => en ? value.en : value.ru;
+  const otherPrimary = (weapon: any) => weapon === "blaster" ? "staff" : weapon === "staff" ? "blaster" : null;
+  function stat(player: any, key: any, fallback: any= 0) {
     const definition = data(player);
     if (!definition) return fallback;
     const base = definition.stats[key] ?? fallback;
@@ -43,12 +44,13 @@ ensureSurvivorGame();
   };
 
   class SpecializationPicker {
-    constructor(game) {
+    [key: string]: any;
+    constructor(game: any) {
       this.game = game;
       this.dialog = document.createElement("dialog");
       this.dialog.className = "specialization-dialog";
       this.dialog.setAttribute("aria-labelledby", "specialization-title");
-      this.dialog.addEventListener("cancel", (event) => event.preventDefault());
+      this.dialog.addEventListener("cancel", (event: any) => event.preventDefault());
       document.body.append(this.dialog);
     }
 
@@ -56,15 +58,15 @@ ensureSurvivorGame();
       if (this.dialog.open) this.dialog.close();
     }
 
-    open(onSelected) {
+    open(onSelected: any) {
       const { player, i18n } = this.game;
       const choices = config.classes[player.classType];
       const en = i18n.getLanguage() === "en";
-      const weaponNames = { blaster: player.classType === "guardian" ? "Crossbow" : "Blaster",
+      const weaponNames: Record<string, string> = { blaster: player.classType === "guardian" ? "Crossbow" : "Blaster",
         turret: "Turrets", staff: "Staff", aura: "Aura", lightning: "Lightning", swords: "Swords" };
-      const weaponName = (id) => en ? weaponNames[id] : this.game.upgradeSystem.getWeaponDisplayName(player, id);
+      const weaponName = (id: any) => en ? weaponNames[id] : this.game.upgradeSystem.getWeaponDisplayName(player, id);
       this.dialog.dataset.class = player.classType;
-      const select = (definition, replaceId = null) => {
+      const select = (definition: any, replaceId: any = null) => {
         if (player.specialization || this.game.player !== player) return;
         if (replaceId) Object.assign(player.weapons[replaceId], { enabled: false, level: 0 });
         if (definition.weapon) {
@@ -77,11 +79,11 @@ ensureSurvivorGame();
         this.close();
         onSelected();
       };
-      const chooseReplacement = (definition, activeWeapons) => {
+      const chooseReplacement = (definition: any, activeWeapons: any) => {
         this.dialog.innerHTML = `<header><h2 id="specialization-title">${localize(definition.name, en)}</h2>
           <p>${en ? "Choose which weapon to replace." : "Выберите оружие для замены."}</p>
           <p class="specialization-incoming"><img src="${definition.icon}" alt="">${en ? "Receive" : "Получите"} · ${weaponName(definition.weapon)}</p>
-        </header><div class="specialization-replacements">${activeWeapons.map((id) =>
+        </header><div class="specialization-replacements">${activeWeapons.map((id: any) =>
           `<button type="button" class="ui-button" data-weapon="${id}"><strong>${en ? "Replace" : "Заменить"} · ${weaponName(id)}</strong>
             <small>${en ? "Current level" : "Текущий уровень"} ${player.weapons[id].level}</small></button>`).join("")}</div>
           <button type="button" class="ui-button specialization-back">${en ? "Back" : "Назад"}</button>`;
@@ -98,12 +100,12 @@ ensureSurvivorGame();
         this.dialog.innerHTML = `<header><p class="specialization-kicker">${i18n.classLabel(player.classType)} · ${en ? `Level ${config.level}` : `${config.level}-й уровень`}</p>
           <h2 id="specialization-title">${en ? "Choose a specialization" : "Выберите специализацию"}</h2>
           <p>${en ? "For this run. Your regular upgrade follows." : "Действует до конца забега. Далее — обычное улучшение."}</p></header>
-          <div class="specialization-grid">${choices.map((definition) => {
+          <div class="specialization-grid">${choices.map((definition: any) => {
             const unlock = definition.weapon && !player.weapons[definition.weapon].enabled;
             return `<button type="button" class="specialization-card" data-spec="${definition.id}">
               <span class="specialization-art"><img src="${definition.icon}" alt="" draggable="false"></span>
               <strong>${localize(definition.name, en)}</strong><span>${localize(definition.description, en)}</span>
-              <ul>${characteristics[definition.id][en ? 1 : 0].split("|").map((line) =>
+              <ul>${(characteristics as Record<string, string[]>)[definition.id][en ? 1 : 0].split("|").map((line: any) =>
                 `<li>${line.replace(/(\d) (с|s|%)(?=\W|$)/gu, "$1&nbsp;$2")}</li>`).join("")}</ul>
               ${unlock ? `<small>${en ? "Unlocks" : "Открывает"} «${weaponName(definition.weapon)}»</small>` : ""}
               <span class="specialization-choose">${en ? "Select" : "Выбрать"}</span>
@@ -111,10 +113,10 @@ ensureSurvivorGame();
           }).join("")}</div>`;
         for (const button of this.dialog.querySelectorAll("[data-spec]")) {
           button.onclick = () => {
-            const definition = choices.find((item) => item.id === button.dataset.spec);
-            const activeWeapons = Object.keys(player.weapons).filter((id) => player.weapons[id].enabled);
+            const definition = choices.find((item: any) => item.id === button.dataset.spec);
+            const activeWeapons = Object.keys(player.weapons).filter((id: any) => player.weapons[id].enabled);
             const borrowedSlots = player.classType !== "mage" && player.crossClassAbility === "custom"
-              ? Object.values(this.game.customRebirthFlags()).filter((flag) => player[flag]).length : 0;
+              ? Object.values(this.game.customRebirthFlags()).filter((flag: any) => player[flag]).length : 0;
             const conflictingPrimary = otherPrimary(definition.weapon);
             if (conflictingPrimary && player.weapons[conflictingPrimary].enabled) {
               chooseReplacement(definition, [conflictingPrimary]);
@@ -132,13 +134,13 @@ ensureSurvivorGame();
     }
   }
 
-  function getUpgrades(player) {
+  function getUpgrades(player: any) {
     const definition = data(player);
     if (!definition || (definition.weapon && !player.weapons[definition.weapon].enabled)) return [];
-    return definition.upgrades.flatMap((upgrade) => {
+    return definition.upgrades.flatMap((upgrade: any) => {
       const rank = player.specialization.ranks[upgrade.key] || 0;
       if (rank >= config.maxRank) return [];
-      const { CombatBuild, Development } = window.SurvivorGame;
+      const { CombatBuild, Development } = sg;
       if (upgrade.key === "extraShot" && CombatBuild.extraPrimaryShotChance(player) >= CombatBuild.config.limits.repeat) return [];
       if (upgrade.key === "boltCrit" && CombatBuild.criticalChance(player, true) >= CombatBuild.config.limits.critChance) return [];
       if (upgrade.key === "frostSlow" && stat(player, "frostSlow") + Development.value(player, "slow") >= Development.config.limits.slow) return [];
@@ -147,7 +149,7 @@ ensureSurvivorGame();
         title: upgrade.name.ru, description: upgrade.description.ru,
         titleEn: upgrade.name.en, descriptionEn: upgrade.description.en,
         icon: upgrade.icon || definition.icon, rank: rank + 1,
-        apply(target) {
+        apply(target: any) {
           target.specialization.ranks[upgrade.key] = rank + 1;
           target.specialization.bonuses[upgrade.key] = (rank + 1) * upgrade.step;
         },
@@ -155,7 +157,7 @@ ensureSurvivorGame();
     });
   }
 
-  function applySlow(enemy, time, amount, duration) {
+  function applySlow(enemy: any, time: any, amount: any, duration: any) {
     if (enemy.isDead()) return;
     const resistance = enemy.isBoss || enemy.miniBoss ? 0.12 : 1;
     const speedLoss = Math.min(amount, resistance);
@@ -164,10 +166,10 @@ ensureSurvivorGame();
     enemy.specSlowedUntil = time + duration;
   }
 
-  function magicHit(game, enemy, damage, source = "magic", options) {
+  function magicHit(game: any, enemy: any, damage: any, source: any= "magic", options: any) {
     const { player, survivalTime } = game;
-    const development = window.SurvivorGame.Development;
-    const dev = (key) => development.value(player, key);
+    const development = sg.Development;
+    const dev = (key: any) => development.value(player, key);
     const marked = !options?.secondary && enemy.developmentMarkUntil > survivalTime;
     if (marked) enemy.developmentMarkUntil = 0;
     const situational = (enemy.hp > enemy.maxHp * 0.75 ? stat(player, "freshMagic") : 0)
@@ -183,7 +185,7 @@ ensureSurvivorGame();
     return applied;
   }
 
-  function frost(game, enemy, slow, duration, freeze, threshold = 3) {
+  function frost(game: any, enemy: any, slow: any, duration: any, freeze: any, threshold: any= 3) {
     if (enemy.isDead()) return;
     const { survivalTime } = game;
     const chilled = enemy.specSlowedUntil > survivalTime;
@@ -201,14 +203,14 @@ ensureSurvivorGame();
           game.player.combatBuild?.cue("C-SPEC-cryomancer", enemy, enemy.radius * 3.8, .14);
         }
         game.spawnImpactEffect(enemy.x, enemy.y, 1.25, "#9feaff");
-        window.SurvivorGame.Development.effects.frostEcho(game, enemy);
+        sg.Development.effects.frostEcho(game, enemy);
       }
     }
   }
 
-  window.SurvivorGame.Specializations = {
+  sg.Specializations = {
     Picker: SpecializationPicker, data, stat, magicHit, applySlow, frost, getUpgrades, otherPrimary, characteristics,
-    name: (player, en) => data(player) ? localize(data(player).name, en) : "",
+    name: (player: any, en: any) => data(player) ? localize(data(player).name, en) : "",
   };
 })();
 

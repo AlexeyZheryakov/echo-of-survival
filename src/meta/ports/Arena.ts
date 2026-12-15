@@ -1,16 +1,17 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/Arena.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 import { clamp, distance } from "@shared/math";
 
 ensureSurvivorGame();
 
 (() => {
-  const { Locations } = window.SurvivorGame;
+  const sg = window.SurvivorGame as SgGraph;
+  const { Locations } = sg;
   const TAU = Math.PI * 2;
   const phaseHealth = [.65, .30];
   const miniFirstWave = 5;
-  const point = ({ x, y }) => ({ x, y });
+  const point = ({ x, y }: any) => ({ x, y });
   const attackNames = {
     shock: ["Ударная волна", "Shockwave"], rockets: ["Ракетный залп", "Rocket barrage"],
     vent: ["Перегрев · уязвимость", "Overheat · exposed"], shards: ["Ледяные осколки", "Ice shards"],
@@ -21,14 +22,18 @@ ensureSurvivorGame();
   };
 
   class Arena {
-    constructor(game) {
+    [key: string]: any;
+    static attackNames: any;
+    static phaseHealth: any;
+    static miniFirstWave: any;
+    constructor(game: any) {
       this.game = game;
-      const ArenaArt = window.SurvivorGame.ArenaArt;
+      const ArenaArt = sg.ArenaArt;
       this.art = ArenaArt ? new ArenaArt(game) : null;
       this.reset(Locations.defaultId);
     }
 
-    reset(id) {
+    reset(id: any) {
       this.location = Locations.get(id);
       this.art?.reset(this.location);
       this.effects = [];
@@ -37,7 +42,7 @@ ensureSurvivorGame();
       this.game.arenaBonusCoins = 0;
     }
 
-    configureBoss(enemy) {
+    configureBoss(enemy: any) {
       if (!this.location.attacks) return false;
       enemy.arenaBoss = this.location;
       enemy.arenaPhase = 1;
@@ -46,7 +51,7 @@ ensureSurvivorGame();
       enemy.radius = this.location.id === "rift" ? 37 : 41;
       enemy.color = this.location.color;
       enemy.arenaDamageMultiplier = () => {
-        if (this.effects.some((effect) => effect.owner === enemy && effect.kind === "vent")) {
+        if (this.effects.some((effect: any) => effect.owner === enemy && effect.kind === "vent")) {
           return this.game.activities ? 1.45 : 1.65;
         }
         return this.game.survivalTime < (enemy.arenaVulnerableUntil ?? 0) ? 1.25 : 1;
@@ -55,7 +60,7 @@ ensureSurvivorGame();
       return true;
     }
 
-    announce(enemy, label) {
+    announce(enemy: any, label: any) {
       if (this.game.drawArenaHealth) {
         enemy.remasterWarning = { label, until: this.game.survivalTime + 1.7 };
         return;
@@ -68,7 +73,7 @@ ensureSurvivorGame();
       const sp = game.spawnSystem;
       if (sp.waveIndex + 1 < miniFirstWave || sp.waveIndex === this.rolledWave || sp.restTimer > 0 ||
           sp.waveFinished || sp.waveElapsed < 5 || sp.getCurrentWave().bossAtStart ||
-          game.enemies.some((enemy) => enemy.isBoss || enemy.miniBoss)) return;
+          game.enemies.some((enemy: any) => enemy.isBoss || enemy.miniBoss)) return;
       this.rolledWave = sp.waveIndex;
       if (Math.random() >= 0.35) return;
       this.spawnMiniBoss();
@@ -78,15 +83,15 @@ ensureSurvivorGame();
       const game = this.game;
       const sp = game.spawnSystem;
       if (sp.operationGate === "cleanup" || sp.restTimer > 0 || sp.waveFinished || sp.getCurrentWave().bossAtStart ||
-          game.enemies.some((enemy) => enemy.isBoss || enemy.miniBoss)) return null;
+          game.enemies.some((enemy: any) => enemy.isBoss || enemy.miniBoss)) return null;
       this.rolledWave = sp.waveIndex;
       const variant = Locations.miniBosses[Math.floor(Math.random() * Locations.miniBosses.length)];
-      const position = window.SurvivorGame.getRandomSpawnPoint(game.width, game.height, 32, game.camera.x, game.camera.y);
+      const position = sg.getRandomSpawnPoint(game.width, game.height, 32, game.camera.x, game.camera.y);
       const options = { forceType: variant.type };
       const base = game.activities ? sp.pickWaveEnemy(game.difficultyTime, options)
-        : window.SurvivorGame.pickEnemyType(game.difficultyTime, options);
+        : sg.pickEnemyType(game.difficultyTime, options);
       const stats = sp.scaleEnemyConfig(base, sp.getCurrentWave());
-      const enemy = new window.SurvivorGame.Enemy(
+      const enemy = new sg.Enemy(
         clamp(position.x, 30, game.worldWidth - 30),
         clamp(position.y, 30, game.worldHeight - 30),
         { ...stats, behavior: "miniBoss", radius: stats.radius + 9, color: variant.color,
@@ -101,8 +106,8 @@ ensureSurvivorGame();
       return enemy;
     }
 
-    onDefeat(enemy) {
-      this.effects = this.effects.filter((effect) => effect.owner !== enemy);
+    onDefeat(enemy: any) {
+      this.effects = this.effects.filter((effect: any) => effect.owner !== enemy);
       if (!enemy.miniBoss) return;
       this.miniBoss = null;
       const coins = enemy.miniBoss.reward * (this.game.spawnSystem.rewardFactor ?? 1);
@@ -110,11 +115,11 @@ ensureSurvivorGame();
       this.announce(enemy, `+${coins} ${this.game.i18n.getLanguage() === "en" ? "coins" : "монет"}`);
     }
 
-    move(deltaTime) {
+    move(deltaTime: any) {
       const game = this.game;
       const player = game.player;
       const speed = player.speed;
-      if (this.effects.some((effect) => effect.kind === "freeze" && effect.age >= effect.warn && distance(player, effect) <= effect.radius)) {
+      if (this.effects.some((effect: any) => effect.kind === "freeze" && effect.age >= effect.warn && distance(player, effect) <= effect.radius)) {
         player.speed *= 0.65;
       }
       try {
@@ -124,7 +129,7 @@ ensureSurvivorGame();
       }
     }
 
-    update(dt) {
+    update(dt: any) {
       const game = this.game;
       if (game.player.hp <= 0 || game.isGameOver || game.getIsWorldPaused()) return;
       if (this.miniBoss && !game.enemies.includes(this.miniBoss)) this.onRemovedMiniBoss();
@@ -133,7 +138,7 @@ ensureSurvivorGame();
         if (game.player.hp <= 0) break;
         this.advanceEffect(effect, dt);
       }
-      this.effects = this.effects.filter((effect) => effect.age < effect.warn + effect.duration && !effect.owner.isDead());
+      this.effects = this.effects.filter((effect: any) => effect.age < effect.warn + effect.duration && !effect.owner.isDead());
       if (game.player.hp <= 0) return;
       for (const enemy of game.enemies) {
         if (enemy.arenaBoss || enemy.miniBoss) this.updateActor(enemy, dt);
@@ -141,11 +146,11 @@ ensureSurvivorGame();
     }
 
     onRemovedMiniBoss() {
-      this.effects = this.effects.filter((effect) => effect.owner !== this.miniBoss);
+      this.effects = this.effects.filter((effect: any) => effect.owner !== this.miniBoss);
       this.miniBoss = null;
     }
 
-    updateActor(enemy, dt) {
+    updateActor(enemy: any, dt: any) {
       if (enemy.isDead()) return;
       if (enemy.arenaBoss) {
         const ratio = enemy.hp / enemy.maxHp;
@@ -156,7 +161,7 @@ ensureSurvivorGame();
           this.announce(enemy, (this.game.i18n.getLanguage() === "en" ? "Phase " : "Фаза ") + phase);
         }
       }
-      const busy = this.effects.some((effect) => effect.owner === enemy && effect.blocks);
+      const busy = this.effects.some((effect: any) => effect.owner === enemy && effect.blocks);
       if (busy) return;
       enemy.arenaCooldown -= dt;
       if (enemy.arenaCooldown > 0) return;
@@ -168,15 +173,15 @@ ensureSurvivorGame();
       enemy.arenaCooldown = enemy.miniBoss ? 4.7 : 2.35 - phase * 0.38;
     }
 
-    launch(owner, attack, phase) {
+    launch(owner: any, attack: any, phase: any) {
       const player = this.game.player;
       const aim = Math.atan2(player.y - owner.y, player.x - owner.x);
       const origin = point(owner);
       const target = point(player);
-      const labels = attackNames[attack];
+      const labels = (attackNames as Record<string, string[]>)[attack];
       const damage = owner.damage * (owner.miniBoss ? (this.game.activities?.modifier("enemyDamage") ?? 1) : 1);
       this.announce(owner, labels[this.game.i18n.getLanguage() === "en" ? 1 : 0]);
-      const add = (kind, position, options) => this.effects.push({
+      const add = (kind: any, position: any, options: any) => this.effects.push({
         ...position, kind, owner, age: 0, warn: 0.95, duration: 0.32,
         color: owner.color, damage, blocks: true, ...options,
       });
@@ -225,7 +230,7 @@ ensureSurvivorGame();
       }
     }
 
-    advanceEffect(effect, dt) {
+    advanceEffect(effect: any, dt: any) {
       const player = this.game.player;
       effect.age += dt;
       const end = effect.warn + effect.duration;
@@ -275,7 +280,7 @@ ensureSurvivorGame();
       }
     }
 
-    damagePlayer(amount, cause) {
+    damagePlayer(amount: any, cause: any) {
       const game = this.game;
       const player = game.player;
       const result = player.takeDamage(amount, cause);
@@ -293,9 +298,9 @@ ensureSurvivorGame();
       if (player.hp <= 0) game.handlePlayerDeath();
     }
 
-    isStationary(enemy) {
+    isStationary(enemy: any) {
       return (enemy.arenaBoss || enemy.miniBoss)
-        && this.effects.some((effect) => effect.owner === enemy && (effect.kind === "dash" || effect.kind === "vent"));
+        && this.effects.some((effect: any) => effect.owner === enemy && (effect.kind === "dash" || effect.kind === "vent"));
     }
 
     drawGround() {
@@ -413,7 +418,7 @@ ensureSurvivorGame();
       ctx.restore();
     }
 
-    drawMiniMarker(enemy) {
+    drawMiniMarker(enemy: any) {
       const { ctx } = this.game;
       const { x, y, radius, color } = enemy;
       ctx.save();
@@ -428,24 +433,22 @@ ensureSurvivorGame();
     }
   }
 
-  function circle(ctx, x, y, radius, fill = true, stroke = true) {
+  function circle(ctx: any, x: any, y: any, radius: any, fill: any= true, stroke: any= true) {
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, TAU);
     if (fill) ctx.fill();
     if (stroke) ctx.stroke();
   }
 
-  function polygon(ctx, vertices) {
+  function polygon(ctx: any, vertices: any) {
     ctx.beginPath();
-    vertices.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    vertices.forEach(([x, y]: any, index: any) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }
 
-  window.SurvivorGame.Arena = Arena;
-  Arena.attackNames = attackNames;
-  Arena.phaseHealth = phaseHealth;
-  Arena.miniFirstWave = miniFirstWave;
+  sg.Arena = Arena;
+  Object.assign(Arena, { attackNames, phaseHealth, miniFirstWave });
 })();
 

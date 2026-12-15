@@ -1,47 +1,48 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/Development.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 
 ensureSurvivorGame();
 
 (() => {
-  const { DevelopmentConfig: config } = window.SurvivorGame;
+  const sg = window.SurvivorGame as SgGraph;
+  const { DevelopmentConfig: config } = sg;
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL("/legacy/core/development.css", location.origin).href;
   document.head.append(stylesheet);
-  const items = Object.fromEntries([...config.sets.flatMap((set) => set.items), ...window.SurvivorGame.AchievementsConfig.equipment]
-    .map((item) => [item.id, item]));
-  const sets = Object.fromEntries(config.sets.map((set) => [set.id, set]));
-  const label = (text, en) => en ? text.en : text.ru;
-  const value = (player, key) => player.development?.stats[key] || 0;
-  const point = ({ x, y }) => ({ x, y });
-  const icon = (path) => `./assets/ui/${path}.webp`;
+  const items = Object.fromEntries([...config.sets.flatMap((set: any) => set.items), ...sg.AchievementsConfig.equipment]
+    .map((item: any) => [item.id, item]));
+  const sets = Object.fromEntries(config.sets.map((set: any) => [set.id, set]));
+  const label = (text: any, en: any) => en ? text.en : text.ru;
+  const value = (player: any, key: any) => player.development?.stats[key] || 0;
+  const point = ({ x, y }: any) => ({ x, y });
+  const icon = (path: any) => `./assets/ui/${path}.webp`;
   const passive = config.passives;
   const makeState = () => ({ skills: {}, owned: [], gear: {}, gearAt: 0, learned: {}, completedSets: [], weeklyOnly: [] });
-  const tickStamp = (previous) => Math.max(Date.now(), (previous || 0) + 1);
-  const price = (depth, rank) => config.price.base + depth * config.price.depthStep + rank * config.price.rankStep;
-  const invested = (state) => Object.values(state?.skills || {}).reduce((sum, tree) =>
-    sum + Object.values(tree.paid || {}).reduce((total, cost) => total + (Number(cost) || 0), 0), 0);
+  const tickStamp = (previous: any) => Math.max(Date.now(), (previous || 0) + 1);
+  const price = (depth: any, rank: any) => config.price.base + depth * config.price.depthStep + rank * config.price.rankStep;
+  const invested = (state: any) => Object.values(state?.skills || {}).reduce((sum: any, tree: any) =>
+    sum + Object.values(tree.paid || {}).reduce((total: any, cost: any) => total + (Number(cost) || 0), 0), 0);
 
-  function merge(local, cloud) {
+  function merge(local: any, cloud: any) {
     const a = { ...makeState(), ...local }, b = { ...makeState(), ...cloud };
-    const skills = {};
+    const skills: Record<string, any> = {};
     for (const id of Object.keys(config.trees)) {
       const current = a.skills[id], remote = b.skills[id];
       if (current || remote) skills[id] = (remote?.at || 0) > (current?.at || 0) ? remote : current || remote;
     }
-    const learned = { ...a.learned };
-    for (const [id, rank] of Object.entries(b.learned)) learned[id] = Math.max(learned[id] || 0, rank);
+    const learned: Record<string, number> = { ...a.learned };
+    for (const [id, rank] of Object.entries(b.learned) as Array<[string, number]>) learned[id] = Math.max(learned[id] || 0, rank);
     const gear = b.gearAt > a.gearAt ? b : a;
     return { skills, learned, gear: { ...gear.gear }, gearAt: gear.gearAt,
       owned: [...new Set([...a.owned, ...b.owned])],
-      weeklyOnly: [...new Set([...a.weeklyOnly, ...b.weeklyOnly])].filter((id) =>
-        ![a, b].some((state) => state.owned.includes(id) && !state.weeklyOnly.includes(id))),
+      weeklyOnly: [...new Set([...a.weeklyOnly, ...b.weeklyOnly])].filter((id: any) =>
+        ![a, b].some((state: any) => state.owned.includes(id) && !state.weeklyOnly.includes(id))),
       completedSets: [...new Set([...a.completedSets, ...b.completedSets])] };
   }
 
-  function rate(player, event, every) {
+  function rate(player: any, event: any, every: any) {
     const profile = player.development;
     if (!profile || every <= 0) return false;
     const count = (profile.counters[event] || 0) + 1;
@@ -49,7 +50,7 @@ ensureSurvivorGame();
     return count % every === 0;
   }
 
-  function ready(game, event, seconds) {
+  function ready(game: any, event: any, seconds: any) {
     const state = game.player.development;
     if (!state || game.survivalTime < (state.cooldowns[event] || 0)) return false;
     state.cooldowns[event] = game.survivalTime + seconds;
@@ -57,7 +58,7 @@ ensureSurvivorGame();
   }
 
   const effects = {
-    block(game) {
+    block(game: any) {
       const player = game.player, rank = value(player, "stance");
       if (rank) {
         player.development.stanceUntil = game.survivalTime + passive.stance.duration[rank - 1];
@@ -68,10 +69,10 @@ ensureSurvivorGame();
       player.combatBuild.visual("shield", point(player), radius, null, .32, "C-DEV-bastionSet");
       for (const enemy of game.enemies) {
         if (game.pendingRemovals.has(enemy) || Math.hypot(enemy.x-player.x, enemy.y-player.y) > radius) continue;
-        window.SurvivorGame.Specializations.applySlow(enemy, game.survivalTime, slow, duration);
+        sg.Specializations.applySlow(enemy, game.survivalTime, slow, duration);
       }
     },
-    playerHit(game, previousHp) {
+    playerHit(game: any, previousHp: any) {
       const p = game.player;
       const { threshold, heal } = passive.frontierSet;
       if (!value(p, "frontierSet") || p.development.frontierUsed || p.hp <= 0 ||
@@ -80,21 +81,21 @@ ensureSurvivorGame();
       p.heal(p.maxHp * heal);
       p.combatBuild.visual("shield", point(p), 74, null, .32, "C-DEV-frontierSet");
     },
-    critical(game, enemy, amount) {
+    critical(game: any, enemy: any, amount: any) {
       const { cooldown, delay, damage } = passive.slayerSet;
       if (!value(game.player, "slayerSet") || !(enemy.isBoss || enemy.miniBoss) ||
           enemy.isDead() || !ready(game, "slayerSet", cooldown)) return;
       game.player.combatBuild.schedule(delay, () =>
         game.player.combatBuild.strike(enemy, amount * damage, "set:slayer", "repeat", game.player));
     },
-    turret(game, turret) {
+    turret(game: any, turret: any) {
       const rank = value(game.player, "deployPulse");
       const { cooldown, radius, damage } = passive.deployment;
       if (rank && ready(game, "deployPulse", cooldown[rank - 1])) {
         game.player.combatBuild.pulse(point(turret), radius, game.player.damage * damage, "tree:deployment", "arc");
       }
     },
-    blast(game, origin, amount) {
+    blast(game: any, origin: any, amount: any) {
       const rank = value(game.player, "afterblast");
       const { cooldown, radius, delay, damage } = passive.afterblast;
       if (!rank || !ready(game, "afterblast", cooldown[rank - 1])) return;
@@ -102,7 +103,7 @@ ensureSurvivorGame();
       build.visual("warning", center, radius, null, delay, "C-DEV-afterblast");
       build.schedule(delay, () => build.pulse(center, radius, amount * damage, "tree:afterblast", "blast"));
     },
-    projectile(game, bullet, enemy, crossbow, previousHits) {
+    projectile(game: any, bullet: any, enemy: any, crossbow: any, previousHits: any) {
       const player = game.player, build = player.combatBuild;
       if (bullet.buildSecondary || bullet.buildNoRepeat) return;
       const rank = value(player, "boltSplit");
@@ -122,7 +123,7 @@ ensureSurvivorGame();
         if (player.mana > previousMana) build.cue("C-DEV-manaLoop", enemy, 22, .26, player);
       }
     },
-    lightning(game, target, amount) {
+    lightning(game: any, target: any, amount: any) {
       const p = game.player, rank = value(p, "stormMark");
       if (rank && !target.isDead()) {
         target.developmentMarkUntil = game.survivalTime + passive.stormMark.duration;
@@ -134,17 +135,17 @@ ensureSurvivorGame();
         p.combatBuild.schedule(delay, () => p.combatBuild.pulse(center, radius, amount * damage, "set:storm", "arc"));
       }
     },
-    frostEcho(game, target) {
+    frostEcho(game: any, target: any) {
       const rank = value(game.player, "frostEcho");
       const { cooldown, radius, slow, duration } = passive.frostEcho;
       if (!rank || !ready(game, "frostEcho", cooldown[rank - 1])) return;
       game.player.combatBuild.visual("frost", point(target), radius, null, .32, "C-DEV-frostEcho");
       for (const enemy of game.enemies) {
         if (enemy === target || game.pendingRemovals.has(enemy) || Math.hypot(enemy.x-target.x, enemy.y-target.y) > radius) continue;
-        window.SurvivorGame.Specializations.applySlow(enemy, game.survivalTime, slow, duration);
+        sg.Specializations.applySlow(enemy, game.survivalTime, slow, duration);
       }
     },
-    slash(game, hitCount, radius, damage) {
+    slash(game: any, hitCount: any, radius: any, damage: any) {
       const p = game.player, rank = value(p, "slash");
       const slash = passive.slash;
       if (!hitCount || !rank || !rate(p, "slash", slash.every[rank - 1])) return;
@@ -155,7 +156,8 @@ ensureSurvivorGame();
   };
 
   class Development {
-    constructor(game) {
+    [key: string]: any;
+    constructor(game: any) {
       this.game = game;
       this.dialog = document.createElement("dialog");
       this.dialog.className = "development-dialog";
@@ -165,14 +167,14 @@ ensureSurvivorGame();
     }
 
     get en() { return this.game.i18n.getLanguage() === "en"; }
-    t(text) { return label(text, this.en); }
+    t(text: any) { return label(text, this.en); }
     state() { return this.game.metaState.remasterDevelopment ||= makeState(); }
-    tree(id) { return this.state().skills[id] ||= { ranks: {}, paid: {}, at: 0 }; }
+    tree(id: any) { return this.state().skills[id] ||= { ranks: {}, paid: {}, at: 0 }; }
 
-    buy(classId, id) {
+    buy(classId: any, id: any) {
       const tree = this.tree(classId);
       for (const branch of config.trees[classId]) {
-        const depth = branch.nodes.findIndex((entry) => entry.id === id);
+        const depth = branch.nodes.findIndex((entry: any) => entry.id === id);
         if (depth < 0) continue;
         const rank = tree.ranks[id] || 0;
         if (rank >= 3 || (depth > 0 && tree.ranks[branch.nodes[depth - 1].id] !== 3)) return false;
@@ -190,7 +192,7 @@ ensureSurvivorGame();
       return false;
     }
 
-    refund(classId) {
+    refund(classId: any) {
       const tree = this.tree(classId);
       const coins = invested({ skills: { [classId]: tree } });
       if (!coins) return 0;
@@ -200,12 +202,12 @@ ensureSurvivorGame();
       return coins;
     }
 
-    effective(position, gear = this.state().gear) {
+    effective(position: any, gear: any = this.state().gear) {
       return items[gear[position]] || this.game.getEquipmentState()[position] || null;
     }
 
-    counts(gear = this.state().gear) {
-      const counts = {};
+    counts(gear: any = this.state().gear) {
+      const counts: Record<string, any> = {};
       for (const position of config.positions) {
         const setId = items[gear[position]]?.setId;
         if (setId) counts[setId] = (counts[setId] || 0) + 1;
@@ -213,10 +215,10 @@ ensureSurvivorGame();
       return counts;
     }
 
-    apply(player) {
+    apply(player: any) {
       const profile = player.development ||= { stats: {}, counters: {}, cooldowns: {}, stanceUntil: 0 };
-      const stats = {};
-      const add = (key, amount) => { stats[key] = (stats[key] || 0) + amount; };
+      const stats: Record<string, any> = {};
+      const add = (key: any, amount: any) => { stats[key] = (stats[key] || 0) + amount; };
       const tree = this.tree(player.classType);
       for (const branch of config.trees[player.classType]) {
         for (const entry of branch.nodes) add(entry.key, entry.amount * (tree.ranks[entry.id] || 0));
@@ -224,12 +226,12 @@ ensureSurvivorGame();
       for (const [id, count] of Object.entries(this.counts())) {
         const definition = sets[id];
         if (definition.classType && definition.classType !== player.classType) continue;
-        definition.tiers.forEach((tier, index) => {
+        definition.tiers.forEach((tier: any, index: any) => {
           if (count >= index + 2) for (const [key, amount] of Object.entries(tier.stats)) add(key, amount);
         });
       }
-      for (const id of Object.values(this.state().gear)) {
-        for (const [key, amount] of Object.entries(items[id]?.stats || {})) add(key, amount);
+      for (const id of Object.values(this.state().gear) as string[]) {
+        for (const [key, amount] of Object.entries(items[id]?.stats || {}) as Array<[string, number]>) add(key, amount);
       }
       const hp = (stats.hp || 0) - (profile.stats.hp || 0);
       const mana = (stats.mana || 0) - (profile.stats.mana || 0);
@@ -240,7 +242,7 @@ ensureSurvivorGame();
       profile.stats = stats;
     }
 
-    equip(item, live = false) {
+    equip(item: any, live: any= false) {
       const state = this.state();
       const entry = items[item.id];
       const position = entry?.position || item.slot;
@@ -266,7 +268,7 @@ ensureSurvivorGame();
       return true;
     }
 
-    restore(position) {
+    restore(position: any) {
       const state = this.state();
       if (!state.gear[position]) return;
       delete state.gear[position];
@@ -277,19 +279,19 @@ ensureSurvivorGame();
     collect() {
       const state = this.state();
       const classType = this.game.player?.classType;
-      const available = Object.values(items).filter((entry) => entry.setId && !state.owned.includes(entry.id));
+      const available = Object.values(items).filter((entry: any) => entry.setId && !state.owned.includes(entry.id));
       if (!available.length) return null;
-      const priority = available.filter((entry) => !sets[entry.setId].classType || sets[entry.setId].classType === classType);
+      const priority = available.filter((entry: any) => !sets[entry.setId].classType || sets[entry.setId].classType === classType);
       const pool = priority.length ? priority : available;
-      const item = pool[Math.floor(Math.random() * pool.length)];
+      const item = pool[Math.floor(Math.random() * pool.length)] as any;
       state.owned.push(item.id);
       this.game.archive?.loot(item);
       this.game.runReports?.loot(item);
       this.game.saveMetaState();
-      return { ...item, bonuses: item.bonuses.map((bonus) => ({ ...bonus })) };
+      return { ...item, bonuses: item.bonuses.map((bonus: any) => ({ ...bonus })) };
     }
 
-    rollLoot(enemy, rarity) {
+    rollLoot(enemy: any, rarity: any) {
       const odds = enemy.isBoss ? config.rewards.boss : config.rewards[rarity] || 0;
       return odds > 0 && Math.random() < odds ? this.collect() : null;
     }
@@ -317,7 +319,7 @@ ensureSurvivorGame();
       button.onclick = () => this.open(this.game.selectedMetaPreviewClass);
     }
 
-    open(classId) {
+    open(classId: any) {
       this.classId = classId;
       this.tab = "skills";
       this.branchIndex = 0;
@@ -333,7 +335,8 @@ ensureSurvivorGame();
 
     render() {
       const { scrollTop } = this.dialog;
-      const active = this.dialog.contains(document.activeElement) ? document.activeElement.dataset : {};
+      const focused = document.activeElement as HTMLElement | null;
+      const active = focused && this.dialog.contains(focused) ? focused.dataset : {};
       this.dialog.dataset.class = this.classId;
       this.dialog.innerHTML = `<header class="development-header">
         <div><h2 id="development-title">${this.en ? "Class development" : "Развитие классов"}</h2>
@@ -342,7 +345,7 @@ ensureSurvivorGame();
       </header><nav class="development-navigation">
         <button type="button" data-tab="skills" aria-pressed="${this.tab === "skills"}">${this.en ? "Skill trees" : "Деревья навыков"}</button>
         <button type="button" data-tab="gear" aria-pressed="${this.tab === "gear"}">${this.en ? "Equipment and sets" : "Экипировка и комплекты"}</button>
-        ${Object.keys(config.trees).map((id) => `<button type="button" data-class-id="${id}" aria-pressed="${id === this.classId}">${this.game.i18n.classLabel(id)}</button>`).join("")}
+        ${Object.keys(config.trees).map((id: any) => `<button type="button" data-class-id="${id}" aria-pressed="${id === this.classId}">${this.game.i18n.classLabel(id)}</button>`).join("")}
       </nav>${this.tab === "skills" ? this.renderTree() : this.renderGear()}`;
       this.dialog.scrollTop = scrollTop;
       this.dialog.querySelector(".development-close").onclick = () => this.dialog.close();
@@ -356,8 +359,8 @@ ensureSurvivorGame();
           this.render();
         };
       }
-      const focus = [...this.dialog.querySelectorAll("button:not(:disabled)")].find((button) =>
-        Object.keys(active).length > 0 && Object.entries(active).every(([key, value]) => button.dataset[key] === value));
+      const focus = [...this.dialog.querySelectorAll("button:not(:disabled)")].find((button: any) =>
+        Object.keys(active).length > 0 && Object.entries(active).every(([key, value]: any) => button.dataset[key] === value));
       focus?.focus({ preventScroll: true });
       for (const button of this.dialog.querySelectorAll("[data-skill], [data-item], [data-clear]")) {
         button.onclick = () => {
@@ -378,16 +381,16 @@ ensureSurvivorGame();
       const tree = this.tree(this.classId);
       const coins = invested({ skills: { [this.classId]: tree } });
       const branches = config.trees[this.classId];
-      const formatCoins = (value) => this.en ? `${value} ${value === 1 ? "coin" : "coins"}`
-        : `${value} ${window.SurvivorGame.RemasterInterface.plural(value, ["монета", "монеты", "монет"])}`;
-      return `<div class="development-tree-tools"><nav class="development-branch-tabs">${branches.map((branch, index) =>
+      const formatCoins = (value: any) => this.en ? `${value} ${value === 1 ? "coin" : "coins"}`
+        : `${value} ${sg.RemasterInterface.plural(value, ["монета", "монеты", "монет"])}`;
+      return `<div class="development-tree-tools"><nav class="development-branch-tabs">${branches.map((branch: any, index: any) =>
         `<button type="button" data-branch="${index}" aria-pressed="${index === this.branchIndex}">${this.t(branch.name)}</button>`).join("")}</nav>
         <details class="development-refund"><summary>${this.en ? "Invested" : "Вложено"} · ${formatCoins(coins)}</summary>
           <p>${this.en ? "Reset this class’s skills to recover all invested coins." : "Все навыки класса будут сброшены, потраченные монеты вернутся."}</p>
           <button type="button" class="ui-button development-reset" ${coins ? "" : "disabled"}>
             ${this.en ? "Confirm reset" : "Подтвердить сброс"}</button></details></div>
-        <div class="development-branches">${branches.map((branch, branchIndex) => `<section data-active="${branchIndex === this.branchIndex}">
-        <h3>${this.t(branch.name)}</h3><ol>${branch.nodes.map((entry, index) => {
+        <div class="development-branches">${branches.map((branch: any, branchIndex: any) => `<section data-active="${branchIndex === this.branchIndex}">
+        <h3>${this.t(branch.name)}</h3><ol>${branch.nodes.map((entry: any, index: any) => {
           const rank = tree.ranks[entry.id] || 0;
           const capstone = index === branch.nodes.length - 1;
           const locked = index > 0 && (tree.ranks[branch.nodes[index - 1].id] || 0) < 3;
@@ -405,24 +408,24 @@ ensureSurvivorGame();
             <span class="development-node-art"><img src="${entry.icon}" width="64" height="64" alt="" decoding="async"></span><span class="development-node-copy">
             ${capstone ? `<span class="development-passive">${this.en ? "Passive skill" : "Пассивный навык"}</span>` : ""}
             <strong>${this.t(entry.name)}</strong>
-            <span class="development-rank" aria-label="${this.en ? "Rank" : "Ранг"} ${rank}/3">${[1, 2, 3].map((n) => `<i data-earned="${n <= rank}"></i>`).join("")}<small>${rank}/3</small></span>
+            <span class="development-rank" aria-label="${this.en ? "Rank" : "Ранг"} ${rank}/3">${[1, 2, 3].map((n: any) => `<i data-earned="${n <= rank}"></i>`).join("")}<small>${rank}/3</small></span>
             <small>${this.t(entry.description)}${index < 4 && !["piercePoints","chainPoints","boltPierce"].includes(entry.key) ? (this.en ? " per rank" : " за ранг") : ""}</small>
             <em class="development-node-status">${status}</em></span></button></li>`;
         }).join("")}</ol></section>`).join("")}</div>`;
     }
 
-    positionLabel(position) {
+    positionLabel(position: any) {
       return position === "support" ? (this.en ? "Set trinket" : "Комплектный оберег") : this.game.getLootSlotLabel(position);
     }
 
-    renderSet(set, count, classId = this.classId) {
+    renderSet(set: any, count: any, classId: any= this.classId) {
       const valid = !set.classType || set.classType === classId;
       return `<div class="development-set-effects" style="--set-accent:${set.color}">
         <div class="development-set-head"><img src="${icon(set.icon)}" alt="" width="56" height="56" decoding="async">
           <div><strong>${this.t(set.name)} · ${count}/4</strong>
           <small>${set.classType ? this.game.i18n.classLabel(set.classType) : (this.en ? "Any class" : "Любой класс")}</small></div>
         </div>
-        <ul>${set.tiers.map((tier, index) => `<li class="${valid && count >= index+2 ? "is-active" : ""}">
+        <ul>${set.tiers.map((tier: any, index: any) => `<li class="${valid && count >= index+2 ? "is-active" : ""}">
           <span>${index + 2}/4</span><strong>${!valid ? (this.en ? "Other class" : "Для другого класса")
             : count >= index + 2 ? (this.en ? "Active" : "Активен") : `${this.en ? "Missing" : "Не хватает"} ${index + 2 - count}`}</strong> ${this.t(tier.description)}</li>`).join("")}</ul>
       </div>`;
@@ -431,7 +434,7 @@ ensureSurvivorGame();
     renderGear() {
       const state = this.state();
       const counts = this.counts();
-      const renderItem = (item) => {
+      const renderItem = (item: any) => {
         const equipped = state.gear[item.position] === item.id;
         const owned = state.owned.includes(item.id);
         const gearState = equipped ? "equipped" : owned ? "owned" : "locked";
@@ -448,7 +451,7 @@ ensureSurvivorGame();
       return `<details class="development-gear-note"><summary>${this.en ? "About set equipment slots" : "Как работают слоты комплекта"}</summary><p>${this.en
         ? "The set trinket position accepts only the fourth piece of a set. Removing a set piece restores your previous item in that position."
         : "Комплектный оберег занимает отдельный слот. При снятии части комплекта возвращается прежний предмет в этом слоте."}</p></details>
-        <div class="development-equipped">${config.positions.map((position) => {
+        <div class="development-equipped">${config.positions.map((position: any) => {
         const item = this.effective(position);
         return `<article><strong>${this.positionLabel(position)}</strong>
           ${item ? `<span class="development-item-art" data-rarity="${item.rarity}"><img src="${this.game.getLootIconPath(item)}" alt="" width="64" height="64" decoding="async"></span>
@@ -457,16 +460,16 @@ ensureSurvivorGame();
           ${state.gear[position] ? `<button type="button" data-clear="${position}">${this.en ? "Unequip" : "Снять"}</button>` : ""}
           </article>`;
       }).join("")}</div>
-      <nav class="development-set-tabs">${[...config.sets.map((set) => this.t(set.name)), this.en ? "Achievements" : "Достижения"].map((name, index) =>
+      <nav class="development-set-tabs">${[...config.sets.map((set: any) => this.t(set.name)), this.en ? "Achievements" : "Достижения"].map((name: any, index: any) =>
         `<button type="button" data-set-index="${index}" aria-pressed="${this.setIndex === index}">${name}</button>`).join("")}</nav>
-      <div class="development-sets">${config.sets.map((set, index) => `<section ${this.setIndex === index ? "" : "hidden"}>${this.renderSet(set, counts[set.id] || 0)}
+      <div class="development-sets">${config.sets.map((set: any, index: any) => `<section ${this.setIndex === index ? "" : "hidden"}>${this.renderSet(set, counts[set.id] || 0)}
         <div class="development-collection">${set.items.map(renderItem).join("")}</div></section>`).join("")}
         <section ${this.setIndex === config.sets.length ? "" : "hidden"}><h3>${this.en ? "Achievement equipment" : "Экипировка достижений"}</h3>
-          <div class="development-collection">${Object.values(items).filter((item) => item.exclusive).map(renderItem).join("")}</div>
+          <div class="development-collection">${Object.values(items).filter((item: any) => item.exclusive).map(renderItem).join("")}</div>
         </section></div>`;
     }
 
-    lootLabel(item, found) {
+    lootLabel(item: any, found: any) {
       if (!items[item.id]) return "";
       if (items[item.id].exclusive) return `<small class="development-loot-effect">${this.t(items[item.id].description)}</small>`;
       const definition = sets[item.setId];
@@ -477,6 +480,6 @@ ensureSurvivorGame();
     }
   }
 
-  window.SurvivorGame.Development = { config, Development, items, sets, icon, label, value, rate, effects, merge, invested };
+  sg.Development = { config, Development, items, sets, icon, label, value, rate, effects, merge, invested };
 })();
 

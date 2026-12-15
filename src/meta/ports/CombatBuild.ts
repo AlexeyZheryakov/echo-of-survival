@@ -1,19 +1,20 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/CombatBuild.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 
 ensureSurvivorGame();
 
 (() => {
-  const { CombatBuildConfig: config, Specializations: specs } = window.SurvivorGame;
+  const sg = window.SurvivorGame as SgGraph;
+  const { CombatBuildConfig: config, Specializations: specs } = sg;
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = new URL("/legacy/core/combat-build.css", location.origin).href;
   document.head.append(link);
 
-  const localize = (value, en) => en ? value.en : value.ru;
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const point = ({ x, y }) => ({ x, y });
+  const localize = (value: any, en: any) => en ? value.en : value.ru;
+  const dist = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y);
+  const point = ({ x, y }: any) => ({ x, y });
   const sourceArt = {
     chainReaction: "C-BUILD-chainReaction", counter: "C-BUILD-counter",
     citadel: "C-BUILD-citadel", cascade: "C-BUILD-cascade",
@@ -23,29 +24,29 @@ ensureSurvivorGame();
     "tree:splinter": "C-DEV-splinter", "tree:frontalSlash": "C-DEV-slash",
     "set:arsenal": "C-DEV-arsenalSet", "set:storm": "C-DEV-stormSet",
   };
-  const rank = (player, id) => player.combatBuild?.ranks[id] || 0;
-  const value = (player, id) => rank(player, id) * config.definitions[id].step;
-  const evolved = (player, slot) => config.evolutions[player.combatBuild?.evolutions[slot]];
-  const knownWeapons = (player) => Object.keys(player.weapons).filter((key) => player.weapons[key].enabled);
-  const development = () => window.SurvivorGame.Development;
-  const dev = (player, key) => development().value(player, key);
-  const criticalChance = (player, crossbow) => Math.min(config.limits.critChance, value(player, "critical")
+  const rank = (player: any, id: any) => player.combatBuild?.ranks[id] || 0;
+  const value = (player: any, id: any) => rank(player, id) * config.definitions[id].step;
+  const evolved = (player: any, slot: any) => config.evolutions[player.combatBuild?.evolutions[slot]];
+  const knownWeapons = (player: any) => Object.keys(player.weapons).filter((key: any) => player.weapons[key].enabled);
+  const development = () => sg.Development;
+  const dev = (player: any, key: any) => development().value(player, key);
+  const criticalChance = (player: any, crossbow: any) => Math.min(config.limits.critChance, value(player, "critical")
     + dev(player, "crit") + (crossbow ? specs.stat(player, "boltCrit") + dev(player, "boltCrit") : 0));
-  const criticalMultiplier = (player, crossbow, evolution) => Math.min(config.limits.critDamage,
+  const criticalMultiplier = (player: any, crossbow: any, evolution: any) => Math.min(config.limits.critDamage,
     (crossbow && specs.stat(player, "boltCrit") ? specs.stat(player, "boltCritDamage", 1.75) : 1.5)
     + value(player, "criticalDamage") + (evolution ? dev(player, "evolutionCrit") : 0));
-  const extraPrimaryShotChance = (player) => Math.min(config.limits.repeat,
+  const extraPrimaryShotChance = (player: any) => Math.min(config.limits.repeat,
     specs.stat(player, "extraShot") + value(player, "doubleAttack"));
-  const projectileHitLimit = (player, crossbow, evolution) => Math.min(config.limits.pierce,
+  const projectileHitLimit = (player: any, crossbow: any, evolution?: any) => Math.min(config.limits.pierce,
     (player.bulletPierceCount || 0) + 1
     + (crossbow ? specs.stat(player, "boltPierce") + Math.floor(dev(player, "boltPierce") / 3) : 0)
     + Math.floor(dev(player, "piercePoints") / 3) + value(player, "pierce") + (evolution?.stats.pierce ?? 0));
-  const chainChance = (player) => Math.min(development().config.limits.chainReaction,
+  const chainChance = (player: any) => Math.min(development().config.limits.chainReaction,
     value(player, "chainReaction") + dev(player, "chain"));
-  const shieldReduction = (player) => Math.min(development().config.limits.shieldReduction,
+  const shieldReduction = (player: any) => Math.min(development().config.limits.shieldReduction,
     value(player, "shieldMastery") + dev(player, "shieldRate"));
 
-  function compatible(player, kind) {
+  function compatible(player: any, kind: any) {
     const weapons = player.weapons;
     const projectile = player.usesBlaster() || player.usesStaff() || weapons.turret?.enabled
       || (player.classType === "guardian" && weapons.blaster?.enabled);
@@ -58,56 +59,56 @@ ensureSurvivorGame();
     return kind === "defense" || knownWeapons(player).length > 0;
   }
 
-  function recipeWeaponRank(player, slot) {
+  function recipeWeaponRank(player: any, slot: any) {
     if (slot === "shield") return rank(player, "shieldMastery");
     if (slot === "assaultGrenade") return player.weapons && compatible(player, "grenade") ? rank(player, "grenadeMastery") : 0;
     return player.weapons?.[slot]?.enabled ? player.weapons[slot].level : 0;
   }
 
-  function evolutionWave(player) {
+  function evolutionWave(player: any) {
     const count = Object.keys(player.combatBuild?.evolutions ?? {}).length;
     return config.evolutionWaves[Math.min(count, config.evolutionWaves.length - 1)];
   }
 
-  function recipeParts(player, recipe, en) {
-    const slot = {
+  function recipeParts(player: any, recipe: any, en: any) {
+    const slot = ({
       blaster: player.classType === "guardian" ? ["Арбалет", "Crossbow"] : ["Бластер", "Blaster"],
       assaultGrenade: ["Гранатная подготовка", "Grenade Training"], turret: ["Турели", "Turrets"],
       lightning: ["Молния", "Lightning"], staff: ["Посох", "Staff"], aura: ["Аура", "Aura"],
       shield: ["Подготовка щита", "Shield Training"], swords: ["Мечи", "Blades"],
-    }[recipe.slot][en ? 1 : 0];
+    } as Record<string, string[]>)[recipe.slot][en ? 1 : 0];
     const game = player.combatBuild?.game;
-    return [[slot, recipe.level, recipeWeaponRank(player, recipe.slot)], ...Object.entries(recipe.ranks).map(([id, n]) =>
+    return [[slot, recipe.level, recipeWeaponRank(player, recipe.slot)], ...Object.entries(recipe.ranks).map(([id, n]: any) =>
       [localize(config.definitions[id].name, en), n, rank(player, id)]),
       [en ? "Wave" : "Волна", evolutionWave(player), game?.spawnSystem?.getWaveState().number ?? 0]];
   }
 
-  function recipeText(player, recipe, en) {
+  function recipeText(player: any, recipe: any, en: any) {
     const parts = recipeParts(player, recipe, en);
-    const requirements = parts.slice(0, -1).map(([name, level]) => name + " " + level).join(" + ");
+    const requirements = parts.slice(0, -1).map(([name, level]: any) => name + " " + level).join(" + ");
     const waves = player.combatBuild ? [evolutionWave(player)] : config.evolutionWaves;
     const waveText = en ? "From wave" : "С волны";
     return requirements + " · " + waveText + " " + waves.join(" / ");
   }
 
-  function matchingRecipes(player, key) {
-    return Object.entries(config.evolutions).filter(([id, recipe]) => recipe.classType === player.classType &&
+  function matchingRecipes(player: any, key: any) {
+    return Object.entries(config.evolutions).filter(([id, recipe]: any) => recipe.classType === player.classType &&
       player.combatBuild?.evolutions[recipe.slot] !== id && (
         recipe.slot === key || Object.hasOwn(recipe.ranks, key) ||
         (recipe.slot === "assaultGrenade" && key === "grenadeMastery") ||
         (recipe.slot === "shield" && key === "shieldMastery")
-      )).map(([, recipe]) => recipe);
+      )).map(([, recipe]: any) => recipe);
   }
 
-  function hints(player, key, en) {
-    return matchingRecipes(player, key).map((recipe) => `${localize(recipe.name, en)} · ${recipeText(player, recipe, en)}`).join(" / ");
+  function hints(player: any, key: any, en: any) {
+    return matchingRecipes(player, key).map((recipe: any) => `${localize(recipe.name, en)} · ${recipeText(player, recipe, en)}`).join(" / ");
   }
 
-  function appendHint(description, hint) {
+  function appendHint(description: any, hint: any) {
     return hint ? `${description} ${hint}` : description;
   }
 
-  function improvesCombat(player, key) {
+  function improvesCombat(player: any, key: any) {
     const weapons = player.weapons;
     const crossbow = player.classType === "guardian" && player.usesBlaster();
     switch (key) {
@@ -121,7 +122,7 @@ ensureSurvivorGame();
       case "pierce":
         return (player.usesBlaster() && projectileHitLimit(player, crossbow, evolved(player, "blaster")) < config.limits.pierce)
           || ((player.usesStaff() || weapons.turret?.enabled || (player.classType === "guardian" && weapons.blaster?.enabled))
-            && projectileHitLimit(player, false) < config.limits.pierce);
+            && projectileHitLimit(player, false, undefined) < config.limits.pierce);
       case "doubleAttack":
         return player.usesStaff() || weapons.turret?.enabled || weapons.lightning?.enabled || weapons.swords?.enabled
           || (player.usesBlaster() && extraPrimaryShotChance(player) < config.limits.repeat);
@@ -136,16 +137,16 @@ ensureSurvivorGame();
     }
   }
 
-  function canBuildRecipe(player, recipe) {
+  function canBuildRecipe(player: any, recipe: any) {
     return recipe.classType === player.classType && !evolved(player, recipe.slot) &&
       (recipe.slot !== "blaster" || !player.weapons.staff?.enabled || specs.data(player)?.weapon === "blaster");
   }
 
-  function recipeOffer(player, pool) {
+  function recipeOffer(player: any, pool: any) {
     if (!player?.combatBuild) return null;
     const offers = [];
     let totalWeight = 0;
-    for (const recipe of Object.values(config.evolutions)) {
+    for (const recipe of Object.values(config.evolutions) as any[]) {
       if (!canBuildRecipe(player, recipe)) continue;
       const { slot } = recipe;
       if (slot !== "shield" && slot !== "assaultGrenade" && !player.weapons[slot]?.enabled) continue;
@@ -154,13 +155,13 @@ ensureSurvivorGame();
         slot === "shield" ? "combat_shieldMastery" : "upgrade_" + slot;
       const missing = new Set();
       if (recipeWeaponRank(player, slot) < recipe.level) missing.add(slotCard);
-      for (const [id, required] of Object.entries(recipe.ranks)) {
+      for (const [id, required] of Object.entries(recipe.ranks) as Array<[string, number]>) {
         if (rank(player, id) < required) missing.add("combat_" + id);
       }
-      const candidates = pool.filter((card) => missing.has(card.id));
+      const candidates = pool.filter((card: any) => missing.has(card.id));
       if (!candidates.length) continue;
       const weaponPicks = player.combatBuild.upgradesTaken[slotCard] ?? 0;
-      const componentRanks = Object.entries(recipe.ranks).reduce((sum, [id, required]) =>
+      const componentRanks = Object.entries(recipe.ranks).reduce((sum: any, [id, required]: any) =>
         sum + Math.min(rank(player, id), required), 0);
       if (!weaponPicks && !componentRanks) continue;
       const weight = (1 + 1.5 * weaponPicks + componentRanks) ** 2;
@@ -169,22 +170,24 @@ ensureSurvivorGame();
     }
     if (!offers.length || Math.random() >= config.recipeOfferChance) return null;
     const roll = Math.random() * totalWeight;
-    const { candidates } = offers.find((offer) => roll < offer.upperWeight);
+    const matched = offers.find((offer: any) => roll < offer.upperWeight);
+    if (!matched) return null;
+    const { candidates } = matched;
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
-  function cards(player) {
+  function cards(player: any) {
     if (!player.combatBuild) return [];
-    const upgrades = Object.entries(config.definitions).flatMap(([key, definition]) => {
+    const upgrades = Object.entries(config.definitions).flatMap(([key, definition]: any) => {
       const current = rank(player, key);
       if (current >= config.ranks) return [];
       const useful = compatible(player, definition.compatibility) && improvesCombat(player, key);
-      const recipeRanks = useful ? [] : matchingRecipes(player, key).filter((recipe) =>
+      const recipeRanks = useful ? [] : matchingRecipes(player, key).filter((recipe: any) =>
         current < (recipe.ranks[key] ?? (["grenadeMastery", "shieldMastery"].includes(key) ? recipe.level : 0)));
       if (!useful && !recipeRanks.length) return [];
       const description = useful ? definition.description : {
-        ru: `Этот ранг нужен для эволюции: ${recipeRanks.map((recipe) => recipe.name.ru).join(", ")}.`,
-        en: `This rank is needed for an evolution: ${recipeRanks.map((recipe) => recipe.name.en).join(", ")}.`,
+        ru: `Этот ранг нужен для эволюции: ${recipeRanks.map((recipe: any) => recipe.name.ru).join(", ")}.`,
+        en: `This rank is needed for an evolution: ${recipeRanks.map((recipe: any) => recipe.name.en).join(", ")}.`,
       };
       return [{
         id: `combat_${key}`, combatCard: true, rank: current + 1,
@@ -192,31 +195,32 @@ ensureSurvivorGame();
         description: appendHint(description.ru, hints(player, key, false)),
         descriptionEn: appendHint(description.en, hints(player, key, true)),
         mobileDescription: description,
-        apply(target) { target.combatBuild.ranks[key] = current + 1; },
+        apply(target: any) { target.combatBuild.ranks[key] = current + 1; },
       }];
     });
-    const ready = Object.entries(config.evolutions).flatMap(([key, recipe]) => {
+    const ready = Object.entries(config.evolutions).flatMap(([key, recipe]: any) => {
       if (!canBuildRecipe(player, recipe) || player.combatBuild.game.spawnSystem.getWaveState().number < evolutionWave(player)) return [];
       if (recipeWeaponRank(player, recipe.slot) < recipe.level ||
-          !Object.entries(recipe.ranks).every(([id, required]) => rank(player, id) >= required)) return [];
+          !Object.entries(recipe.ranks).every(([id, required]: any) => rank(player, id) >= required)) return [];
       return [{
         id: `evolution_${key}`, combatCard: true, evolutionCard: true, icon: `./assets/ui/${recipe.icon}.webp`,
         title: recipe.name.ru, titleEn: recipe.name.en, description: recipe.description.ru, descriptionEn: recipe.description.en,
-        apply(target) { target.combatBuild.evolutions[recipe.slot] = key; },
+        apply(target: any) { target.combatBuild.evolutions[recipe.slot] = key; },
       }];
     });
     return [...upgrades, ...ready];
   }
 
   class RunBuild {
-    constructor(game) {
+    [key: string]: any;
+    constructor(game: any) {
       this.game = game;
       this.ranks = {};
       this.evolutions = {};
       this.damageBySource = {};
       this.upgradesTaken = {};
       this.excluded = new Set();
-      const challenge = window.SurvivorGame.AchievementsConfig?.challenges[game.activeRunSelection?.challenge];
+      const challenge = sg.AchievementsConfig?.challenges[game.activeRunSelection?.challenge];
       this.draftLimit = challenge?.noDraftTools ? 0 : config.actions;
       this.rerolls = this.draftLimit;
       this.bans = this.draftLimit;
@@ -228,14 +232,14 @@ ensureSurvivorGame();
       this.staffHits = 0;
     }
 
-    hit(enemy, damage, source, options = {}) {
+    hit(enemy: any, damage: any, source: any, options: any= {}) {
       const game = this.game;
       const player = game.player;
       const at = game.survivalTime;
       const oldHp = Math.max(0, enemy.hp);
       if (!oldHp) return 0;
       const direct = !options.secondary;
-      const development = window.SurvivorGame.Development;
+      const development = sg.Development;
       const critChance = criticalChance(player, options.crossbow);
       options.critical = direct && critChance > 0 && Math.random() < critChance;
       const evolutionHit = direct && Boolean(config.evolutions[source]);
@@ -287,9 +291,9 @@ ensureSurvivorGame();
       return dealt;
     }
 
-    checkChance(probability) { return probability > 0 && Math.random() < probability; }
+    checkChance(probability: any) { return probability > 0 && Math.random() < probability; }
 
-    onKill(enemy) {
+    onKill(enemy: any) {
       const player = this.game.player;
       const chance = chainChance(player);
       if (!enemy.buildDirectKill || !this.checkChance(chance)) return;
@@ -313,15 +317,15 @@ ensureSurvivorGame();
       if (shield) this.pulse(point(player), 155, player.damage * shield.stats.pulse, "citadel", "shield");
     }
 
-    schedule(delay, action) {
+    schedule(delay: any, action: any) {
       if (this.queue.length < 72) this.queue.push({ time: this.game.survivalTime + delay, action });
     }
 
     tick() {
       if (!this.queue.length || this.game.player.hp <= 0 || this.game.getIsWorldPaused()) return;
       const now = this.game.survivalTime;
-      const ready = this.queue.filter((job) => job.time <= now);
-      this.queue = this.queue.filter((job) => job.time > now);
+      const ready = this.queue.filter((job: any) => job.time <= now);
+      this.queue = this.queue.filter((job: any) => job.time > now);
       for (let index = 0; index < ready.length; index += 1) {
         if (this.game.getIsWorldPaused()) {
           this.queue = [...ready.slice(index), ...this.queue].slice(0, 72);
@@ -331,14 +335,14 @@ ensureSurvivorGame();
       }
     }
 
-    alive(enemy) { return !enemy.isDead() && !this.game.pendingRemovals.has(enemy); }
+    alive(enemy: any) { return !enemy.isDead() && !this.game.pendingRemovals.has(enemy); }
 
-    nearest(origin, radius, exclude, count) {
-      return this.game.enemies.filter((enemy) => !exclude.has(enemy) && this.alive(enemy) && dist(enemy, origin) <= radius)
-        .sort((a, b) => dist(a, origin) - dist(b, origin)).slice(0, count);
+    nearest(origin: any, radius: any, exclude: any, count: any) {
+      return this.game.enemies.filter((enemy: any) => !exclude.has(enemy) && this.alive(enemy) && dist(enemy, origin) <= radius)
+        .sort((a: any, b: any) => dist(a, origin) - dist(b, origin)).slice(0, count);
     }
 
-    strike(enemy, damage, source, shape, from, reportSource) {
+    strike(enemy: any, damage: any, source: any, shape?: any, from?: any, reportSource?: any) {
       if (!this.alive(enemy)) return;
       if (shape) this.visual(shape, point(from), 0, point(enemy), .32, this.effectArt(source, shape));
       const amount = enemy.takeDamage(damage, source, { secondary: true, reportSource });
@@ -346,14 +350,14 @@ ensureSurvivorGame();
       if (enemy.isDead()) this.game.handleEnemyDefeat(enemy);
     }
 
-    pulse(origin, radius, damage, source, shape) {
+    pulse(origin: any, radius: any, damage: any, source: any, shape: any) {
       this.visual(shape, origin, radius, null, .32, this.effectArt(source, shape));
       for (const enemy of this.game.enemies) {
-        if (dist(origin, enemy) <= radius + enemy.radius) this.strike(enemy, damage, source);
+        if (dist(origin, enemy) <= radius + enemy.radius) this.strike(enemy, damage, source, null, origin, source);
       }
     }
 
-    bounce(bullet, enemy, style) {
+    bounce(bullet: any, enemy: any, style: any) {
       if (bullet.buildBounced || !this.checkChance(value(this.game.player, "ricochet"))) return false;
       const target = this.nearest(enemy, 220, bullet.hitEnemies, 1)[0];
       if (!target) return false;
@@ -369,7 +373,7 @@ ensureSurvivorGame();
       return true;
     }
 
-    fragments(origin, damage) {
+    fragments(origin: any, damage: any) {
       const angle = this.game.survivalTime * 2;
       for (let index = 0; index < 3; index += 1) {
         const direction = angle + index * 2 * Math.PI / 3;
@@ -380,13 +384,13 @@ ensureSurvivorGame();
       }
     }
 
-    effectArt(source, shape) {
+    effectArt(source: any, shape: any) {
       if (shape === "repeat") return source === "set:slayer" ? "C-DEV-slayerSet" : "C-BUILD-doubleAttack";
-      return sourceArt[source];
+      return (sourceArt as Record<string, string>)[source];
     }
 
-    cue(art, origin, radius, interval, end = null) {
-      if (!window.SurvivorGame.PlayerCombatAtlases?.[art]) return false;
+    cue(art: any, origin: any, radius: any, interval: any, end: any= null) {
+      if (!sg.PlayerCombatAtlases?.[art]) return false;
       const clocks = this.artCueClocks ||= {};
       const now = this.game.survivalTime;
       if (now >= (clocks[art] || 0)) {
@@ -396,17 +400,17 @@ ensureSurvivorGame();
       return true;
     }
 
-    visual(shape, origin, radius, end = null, duration = .32, art = null) {
+    visual(shape: any, origin: any, radius: any, end: any= null, duration: any= .32, art: any= null) {
       if (this.effects.length >= 24) this.effects.shift();
       this.effects.push({ shape, origin, radius, end, duration, art, expires: this.game.survivalTime + duration });
     }
 
     draw() {
       const { ctx, survivalTime } = this.game;
-      this.effects = this.effects.filter((effect) => effect.expires > survivalTime);
+      this.effects = this.effects.filter((effect: any) => effect.expires > survivalTime);
       if (!this.effects.length) return;
       ctx.save();
-      const renderer = window.SurvivorGame.PlayerCombatArt;
+      const renderer = sg.PlayerCombatArt;
       for (const { shape, origin, radius, end, duration, expires, art } of this.effects) {
         const life = (expires - survivalTime) / duration;
         const progress = 1 - life;
@@ -438,7 +442,7 @@ ensureSurvivorGame();
         ctx.globalAlpha = Math.min(.95, life + .1);
         ctx.lineWidth = shape === "rail" ? 5 * life + 1 : 2;
         ctx.strokeStyle = ({ rail: "#9bedff", bolt: "#ffcb79", arc: "#91baff", blast: "#ff925a",
-          warning: "#ffd27a", frost: "#9bebff", shield: "#fff1a4", pulse: "#d8acff", repeat: "#b7eaff" })[shape];
+          warning: "#ffd27a", frost: "#9bebff", shield: "#fff1a4", pulse: "#d8acff", repeat: "#b7eaff" } as Record<string, string>)[shape];
         ctx.setLineDash(shape === "warning" ? [8, 5] : []);
         ctx.beginPath();
         if (end) {
@@ -483,7 +487,7 @@ ensureSurvivorGame();
       const player = this.game.player;
       return {
         ranks: { ...this.ranks }, evolutions: { ...this.evolutions }, damageBySource: { ...this.damageBySource },
-        weapons: Object.fromEntries(knownWeapons(player).map((id) => [id, player.weapons[id].level])),
+        weapons: Object.fromEntries(knownWeapons(player).map((id: any) => [id, player.weapons[id].level])),
         specialization: specs.data(player)?.id ?? null,
         specializationRanks: { ...player.specialization?.ranks },
         upgradesTaken: { ...this.upgradesTaken },
@@ -493,16 +497,16 @@ ensureSurvivorGame();
       };
     }
 
-    recordTotals(meta) {
+    recordTotals(meta: any) {
       const totals = meta.remasterCombatStats ||= { damageBySource: {}, evolutions: {} };
       for (const [source, damage] of Object.entries(this.damageBySource)) {
         totals.damageBySource[source] = (totals.damageBySource[source] || 0) + damage;
       }
-      for (const id of Object.values(this.evolutions)) totals.evolutions[id] = (totals.evolutions[id] || 0) + 1;
+      for (const id of Object.values(this.evolutions) as string[]) totals.evolutions[id] = (totals.evolutions[id] || 0) + 1;
     }
   }
 
-  window.SurvivorGame.CombatBuild = {
+  sg.CombatBuild = {
     config, RunBuild, rank, value, evolved, hints, cards, localize, recipeText, recipeParts, matchingRecipes, recipeOffer,
     criticalChance, extraPrimaryShotChance, projectileHitLimit, shieldReduction,
   };

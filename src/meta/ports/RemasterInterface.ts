@@ -1,10 +1,11 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/RemasterInterface.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 
 ensureSurvivorGame();
 
 (() => {
+  const sg = window.SurvivorGame as SgGraph;
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = new URL("/legacy/core/remaster-interface.css", location.origin).href;
@@ -27,11 +28,11 @@ ensureSurvivorGame();
     "рангов": ["ранг", "ранга", "рангов"],
     "монет": ["монета", "монеты", "монет"],
   };
-  const plural = (number, words) => {
+  const plural = (number: any, words: any) => {
     const n = Math.abs(number), digit = n % 10, tens = n % 100;
     return words[tens >= 11 && tens <= 14 ? 2 : digit === 1 ? 0 : digit >= 2 && digit <= 4 ? 1 : 2];
   };
-  function amount(text, token, number, en) {
+  function amount(text: any, token: any, number: any, en: any) {
     if (!text.includes(token)) return text;
     const count = number.toLocaleString(en ? "en" : "ru");
     if (en) return text.replaceAll(token, count);
@@ -45,7 +46,7 @@ ensureSurvivorGame();
     }
     return text.replaceAll(token, count);
   }
-  function badge(button, title, count, meaning) {
+  function badge(button: any, title: any, count: any, meaning: any) {
     const name = document.createElement("span");
     name.textContent = title;
     button.replaceChildren(name);
@@ -58,8 +59,8 @@ ensureSurvivorGame();
     button.append(marker);
   }
 
-  function runArt(kind, id) {
-    const { RunModeConfig, AchievementsConfig } = window.SurvivorGame;
+  function runArt(kind: any, id: any) {
+    const { RunModeConfig, AchievementsConfig } = sg;
     if (kind === "mode" && Object.hasOwn(RunModeConfig.modes, id)) return `./assets/ui/run-selection/mode-${id}.webp`;
     if (kind === "difficulty" && Object.hasOwn(RunModeConfig.difficulties, id)) return `./assets/ui/run-selection/difficulty-${id}.svg`;
     if (kind === "trial" && (Object.hasOwn(RunModeConfig.challenges, id) || Object.hasOwn(AchievementsConfig?.challenges || {}, id))) {
@@ -68,7 +69,7 @@ ensureSurvivorGame();
     return "";
   }
 
-  function activityArt(kind, id) {
+  function activityArt(kind: any, id: any) {
     const root = "./assets/ui/activities";
     if (kind === "tasks") return `${root}/task-${id}.svg`;
     if (kind === "events") return `${root}/event-${id}.svg`;
@@ -78,7 +79,7 @@ ensureSurvivorGame();
     return "";
   }
 
-  let tooltip, target, original;
+  let tooltip: any, target: any, original: any;
   const surfaces = ".hud, .run-selector__panel, .archive-dialog, .mission-board, .development-dialog, .specialization-dialog, .run-reports-dialog, .rr-report, #upgradeModal, #lootPopupPanel, #setModal";
   function hideTooltip() {
     if (!target) return;
@@ -86,7 +87,7 @@ ensureSurvivorGame();
     tooltip.remove();
     target = null;
   }
-  function showTooltip(event) {
+  function showTooltip(event: any) {
     const item = event.target.closest?.("[title]");
     if (!item || item === target || !item.title?.trim() || !item.closest(surfaces)) return;
     hideTooltip();
@@ -103,12 +104,12 @@ ensureSurvivorGame();
   }
   document.addEventListener("pointerover", showTooltip);
   document.addEventListener("focusin", showTooltip);
-  for (const event of ["pointerout", "focusout"]) document.addEventListener(event, (e) => {
+  for (const event of ["pointerout", "focusout"]) document.addEventListener(event, (e: any) => {
     if (target?.contains(e.target) && (!(e.relatedTarget instanceof Node) || !target.contains(e.relatedTarget))) hideTooltip();
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTooltip(); });
+  document.addEventListener("keydown", (e: any) => { if (e.key === "Escape") hideTooltip(); });
   document.addEventListener("scroll", hideTooltip, true);
 
-  window.SurvivorGame.RemasterInterface = { amount, plural, badge, runArt, activityArt };
+  sg.RemasterInterface = { amount, plural, badge, runArt, activityArt };
 })();
 

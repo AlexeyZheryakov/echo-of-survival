@@ -1,25 +1,27 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/RunActivities.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 
 ensureSurvivorGame();
 
 (() => {
-  const { RunActivitiesConfig: config, RunModeConfig } = window.SurvivorGame;
-  const { activityArt } = window.SurvivorGame.RemasterInterface;
+  const sg = window.SurvivorGame as SgGraph;
+  const { RunActivitiesConfig: config, RunModeConfig } = sg;
+  const { activityArt } = sg.RemasterInterface;
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL("/legacy/core/run-activities.css", location.origin).href;
   document.head.append(stylesheet);
 
-  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const distance = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y);
   const randomInterval = () => 60 + Math.random() * 60;
-  const choose = (pool) => pool[Math.floor(Math.random() * pool.length)];
-  const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+  const choose = (pool: any) => pool[Math.floor(Math.random() * pool.length)];
+  const clamp = (value: any, min: any, max: any) => Math.max(min, Math.min(value, max));
   const quota = config.operationWaves.length;
 
   class RunActivities {
-    constructor(game) {
+    [key: string]: any;
+    constructor(game: any) {
       this.game = game;
       this.panel = document.createElement("aside");
       this.panel.className = "run-activity";
@@ -89,16 +91,16 @@ ensureSurvivorGame();
       return RunModeConfig.difficulties[this.game.activeRunSelection?.difficulty] || RunModeConfig.difficulties.normal;
     }
 
-    text(labels) { return labels[this.en ? "en" : "ru"]; }
+    text(labels: any) { return labels[this.en ? "en" : "ru"]; }
 
-    setIcon(image, state) {
+    setIcon(image: any, state: any) {
       const path = state ? activityArt(state.kind, state.id) : "";
       const hidden = !path;
       if (image.hidden !== hidden) image.hidden = hidden;
       if (path && image.getAttribute("src") !== path) image.src = path;
     }
 
-    notify(message, type, state) {
+    notify(message: any, type: any, state: any) {
       this.notice.dataset.type = type;
       this.setIcon(this.noticeIcon, state);
       this.noticeText.textContent = message;
@@ -113,11 +115,11 @@ ensureSurvivorGame();
       if (state?.id === "invasion" && type === "start" && state.target) this.showCue("invasion", state.target);
     }
 
-    showCue(id, point = this.game.player) {
+    showCue(id: any, point: any= this.game.player) {
       this.fxCue = { id, x: point.x, y: point.y, time: this.game.survivalTime };
     }
 
-    showSpawnCue(id, point) {
+    showSpawnCue(id: any, point: any) {
       if (this.game.survivalTime - this.lastSpawnCueTime < 2.4) return;
       this.lastSpawnCueTime = this.game.survivalTime;
       const { camera, width, height } = this.game;
@@ -127,17 +129,17 @@ ensureSurvivorGame();
       });
     }
 
-    modifier(key, fallback = 1) {
+    modifier(key: any, fallback: any= 1) {
       const active = this.active;
       return active?.rules[key] ?? fallback;
     }
 
-    holdBeforeBoss(waveNumber) {
+    holdBeforeBoss(waveNumber: any) {
       const final = RunModeConfig.modes.operation.maxWaves;
       return this.required && waveNumber === final - 1;
     }
 
-    beginOperationGate(stage) {
+    beginOperationGate(stage: any) {
       if (this.active) this.resolve(false);
       this.taskDelay = 0;
       if (stage !== "cleanup") return;
@@ -167,7 +169,7 @@ ensureSurvivorGame();
         this.startTask(wave, true);
         return;
       }
-      const challenge = window.SurvivorGame.AchievementsConfig?.challenges[this.game.activeRunSelection?.challenge];
+      const challenge = sg.AchievementsConfig?.challenges[this.game.activeRunSelection?.challenge];
       if (!isGate && !challenge?.suppressEvents && this.eventClock <= 0) {
         this.startEvent(wave);
         return;
@@ -177,10 +179,10 @@ ensureSurvivorGame();
       if (Math.random() < 0.6) this.startTask(wave, false);
     }
 
-    startTask(wave, required) {
+    startTask(wave: any, required: any) {
       const sp = this.game.spawnSystem;
       const challenge = this.game.activeRunSelection?.challenge;
-      const options = Object.keys(config.tasks).filter((id) => {
+      const options = Object.keys(config.tasks).filter((id: any) => {
         const rules = config.tasks[id];
         if (wave < (rules.minWave || 3) || id === this.lastFailedTask) return false;
         if (id === "survival" && sp.waveElapsed > 3) return false;
@@ -190,7 +192,7 @@ ensureSurvivorGame();
       const id = remediation ? "extermination" : choose(options);
       const rules = config.tasks[id];
       const rank = this.difficulty.order;
-      const state = {
+      const state: any = {
         kind: "tasks", id, rules, required, wave, elapsed: 0, progress: 0,
         limit: rules.limit ?? Infinity, goal: rules.goal ?? 1,
       };
@@ -208,7 +210,7 @@ ensureSurvivorGame();
         };
       }
       if (rules.miniBoss) {
-        state.target = this.game.enemies.find((enemy) => enemy.miniBoss && !enemy.isDead()) || this.game.arena?.spawnMiniBoss();
+        state.target = this.game.enemies.find((enemy: any) => enemy.miniBoss && !enemy.isDead()) || this.game.arena?.spawnMiniBoss();
         if (!state.target) return;
       }
       this.active = state;
@@ -216,23 +218,23 @@ ensureSurvivorGame();
       this.notify(this.en ? "Objective started" : "Задание началось", "start", state);
     }
 
-    startEvent(wave) {
+    startEvent(wave: any) {
       const sp = this.game.spawnSystem;
       const challenge = this.game.activeRunSelection?.challenge;
       const nextIsBoss = sp.isBossWaveNumber(wave + 1);
       const timeToClear = sp.getCurrentWave().duration - sp.waveElapsed;
-      const eligible = Object.keys(config.events).filter((id) => {
+      const eligible = Object.keys(config.events).filter((id: any) => {
         const rules = config.events[id];
         return wave >= (rules.minWave || 3) &&
           (!rules.coins || (wave >= config.firstDangerousEventWave && !sp.cursedWaves.active)) &&
           !(id === "horde" && challenge === "horde") &&
           (!nextIsBoss || rules.duration <= timeToClear) &&
-          (!rules.miniBoss || (this.game.arena && !this.game.enemies.some((enemy) => enemy.miniBoss)));
+          (!rules.miniBoss || (this.game.arena && !this.game.enemies.some((enemy: any) => enemy.miniBoss)));
       });
       if (!eligible.length) return;
       const id = choose(eligible);
       const rules = config.events[id];
-      const state = { kind: "events", id, rules, wave, elapsed: 0, limit: rules.duration, stormAt: 0, zones: [] };
+      const state: any = { kind: "events", id, rules, wave, elapsed: 0, limit: rules.duration, stormAt: 0, zones: [] };
       if (rules.miniBoss) {
         state.target = this.game.arena.spawnMiniBoss();
         if (!state.target) return;
@@ -243,7 +245,7 @@ ensureSurvivorGame();
       this.notify(this.en ? "Event started" : "Событие началось", "start", state);
     }
 
-    tick(dt) {
+    tick(dt: any) {
       const game = this.game;
       const sp = game.spawnSystem;
       if (game.player.hp <= 0 || game.isGameOver || game.getIsWorldPaused()) return;
@@ -281,7 +283,7 @@ ensureSurvivorGame();
       else if (state.elapsed >= state.limit) this.resolve(false);
     }
 
-    tickStorm(state) {
+    tickStorm(state: any) {
       const { player, worldWidth, worldHeight } = this.game;
       if (state.elapsed >= state.stormAt && state.elapsed + 1.4 < state.limit) {
         const radius = 70 + this.difficulty.order * 8;
@@ -299,7 +301,7 @@ ensureSurvivorGame();
           this.game.arena.damagePlayer(Math.max(8, player.maxHp * 0.13) * this.difficulty.enemyDamage, "storm");
         }
       }
-      state.zones = state.zones.filter((zone) => state.elapsed < zone.strike + 0.25);
+      state.zones = state.zones.filter((zone: any) => state.elapsed < zone.strike + 0.25);
     }
 
     onDamage() {
@@ -311,7 +313,7 @@ ensureSurvivorGame();
       if (this.active?.kind === "tasks" || this.active?.rules.coins) this.resolve(false);
     }
 
-    onKill(enemy) {
+    onKill(enemy: any) {
       const state = this.active;
       if (this.game.player.hp <= 0) return;
       if (enemy.operationCleanup) {
@@ -330,14 +332,14 @@ ensureSurvivorGame();
       }
     }
 
-    onWaveCleared(wave) {
+    onWaveCleared(wave: any) {
       if (this.active?.id === "survival" && this.active.wave === wave && this.game.player.hp > 0) this.resolve(true);
       if (this.active && this.game.spawnSystem.isBossWaveNumber(wave + 1) && !this.holdBeforeBoss(wave)) {
         this.resolve(false);
       }
     }
 
-    resolve(success) {
+    resolve(success: any) {
       const state = this.active;
       if (!state) return;
       this.active = null;
@@ -380,7 +382,7 @@ ensureSurvivorGame();
       if (this.active) this.resolve(false);
       const totals = this.game.metaState.remasterActivities ||= { tasks: {}, events: {} };
       for (const kind of ["tasks", "events"]) {
-        for (const [id, result] of Object.entries(this.stats[kind])) {
+        for (const [id, result] of Object.entries(this.stats[kind]) as [string, any][]) {
           const count = totals[kind][id] ||= { completed: 0, failed: 0 };
           count.completed += result.completed;
           count.failed += result.failed;
@@ -388,7 +390,7 @@ ensureSurvivorGame();
       }
     }
 
-    taskCondition(state) {
+    taskCondition(state: any) {
       if (state.rules.kills) return this.en ? "Eliminate enemies" : "Уничтожьте противников";
       if (state.rules.miniBoss) return this.en ? "Defeat the marked mini-boss" : "Уничтожьте отмеченного мини-босса";
       if (state.id === "defense") return this.en ? "Stay inside the zone" : "Оставайтесь в зоне";
@@ -408,7 +410,7 @@ ensureSurvivorGame();
         (!state && !showNotice && !operation && !curse && !bonus);
       if (this.panel.hidden) return;
       if (wasHidden) this.activityPosition();
-      const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+      const set = (node: any, text: any) => { if (node.textContent !== text) node.textContent = text; };
       this.bonus.hidden = !bonus;
       if (bonus) set(this.bonus, this.en ? `×2 COINS ${game.goldBoosterTimer.toFixed(0)}s`
         : `×2 МОНЕТ ${game.goldBoosterTimer.toFixed(0)}с`);
@@ -427,7 +429,7 @@ ensureSurvivorGame();
         let drawn = false;
         if (showNotice && progress < 1 && ctx) {
           ctx.clearRect(0, 0, 48, 48);
-          drawn = Boolean(window.SurvivorGame.PlayerCombatArt?.draw("C-ACT-survival-wave", ctx, 24, 24, 46, 46, progress));
+          drawn = Boolean(sg.PlayerCombatArt?.draw("C-ACT-survival-wave", ctx, 24, 24, 46, 46, progress));
         }
         this.noticeArt.hidden = !drawn;
         this.setIcon(this.noticeIcon, drawn ? null : this.noticeState);
@@ -448,7 +450,7 @@ ensureSurvivorGame();
       if (operation && this.steps.dataset.progress !== stepKey) {
         this.steps.dataset.progress = stepKey;
         this.steps.setAttribute("aria-label", this.en ? `Objectives: ${this.completedTasks} of ${quota}` : `Выполнено заданий: ${this.completedTasks} из ${quota}`);
-        this.steps.innerHTML = Array.from({ length: quota }, (_, i) =>
+        this.steps.innerHTML = Array.from({ length: quota }, (_: any, i: any) =>
           `<span aria-hidden="true" data-stage="${i < this.completedTasks ? "done" : i === currentStep ? "active" : "pending"}">${i < this.completedTasks ? "✓" : i + 1}</span>`).join("");
       }
       if (!state) {
@@ -469,7 +471,7 @@ ensureSurvivorGame();
     drawWorld() {
       const state = this.active;
       const { ctx, player, survivalTime } = this.game;
-      const art = window.SurvivorGame.PlayerCombatArt;
+      const art = sg.PlayerCombatArt;
       const currentCue = this.fxCue;
       const cueAge = currentCue ? survivalTime - currentCue.time : Infinity;
       if (!state && cueAge >= .48) return;
@@ -506,7 +508,7 @@ ensureSurvivorGame();
       if (state?.id === "suppression") {
         art?.draw("C-ACT-suppression", ctx, player.x, player.y + player.radius / 2, 64, 30, (state.elapsed / 1.4) % 1, .56);
       }
-      if (state?.id === "fury" && window.SurvivorGame.PlayerCombatAtlases?.["C-ACT-fury"]) {
+      if (state?.id === "fury" && sg.PlayerCombatAtlases?.["C-ACT-fury"]) {
         let visible = 0;
         const progress = (state.elapsed / 1.2) % 1;
         for (const enemy of this.game.enemies) {
@@ -518,7 +520,7 @@ ensureSurvivorGame();
       ctx.restore();
     }
 
-    drawArtZone(art, id, point, radius, progress, opacity, edge) {
+    drawArtZone(art: any, id: any, point: any, radius: any, progress: any, opacity: any, edge: any) {
       if (!art?.draw("C-ACT-" + id, this.game.ctx, point.x, point.y, radius * 2.15, radius * 2.15, progress, opacity)) {
         return false;
       }
@@ -526,7 +528,7 @@ ensureSurvivorGame();
       return true;
     }
 
-    drawCircle(ctx, point, radius, edge, fill, dashed) {
+    drawCircle(ctx: any, point: any, radius: any, edge: any, fill: any, dashed: any) {
       ctx.beginPath();
       ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
       if (fill !== "#00000000") {
@@ -540,6 +542,6 @@ ensureSurvivorGame();
     }
   }
 
-  window.SurvivorGame.RunActivities = RunActivities;
+  sg.RunActivities = RunActivities;
 })();
 

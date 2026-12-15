@@ -1,35 +1,36 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/Archive.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 
 ensureSurvivorGame();
 
 (() => {
-  const { AchievementsConfig: config, CodexConfig: codex, Development, RunActivitiesConfig } = window.SurvivorGame;
-  const { difficultyOrder, difficulties } = window.SurvivorGame.RunModeConfig;
-  const { runArt, activityArt } = window.SurvivorGame.RemasterInterface;
+  const sg = window.SurvivorGame as SgGraph;
+  const { AchievementsConfig: config, CodexConfig: codex, Development, RunActivitiesConfig } = sg;
+  const { difficultyOrder, difficulties } = sg.RunModeConfig;
+  const { runArt, activityArt } = sg.RemasterInterface;
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL("/legacy/core/archive.css", location.origin).href;
   document.head.append(stylesheet);
-  const goals = config.categories.flatMap((category) => category.goals);
-  const goalById = Object.fromEntries(goals.map((goal) => [goal.id, goal]));
+  const goals = config.categories.flatMap((category: any) => category.goals);
+  const goalById = Object.fromEntries(goals.map((goal: any) => [goal.id, goal]));
   const makeState = () => ({ legacy: null, counters: {}, best: {}, distinct: {}, seen: {}, claims: {}, read: {} });
-  const sum = (values) => values.reduce((total, value) => total + (Number(value) || 0), 0);
-  const label = (value, en) => en ? value.en : value.ru;
-  const keyOf = (goal, tier) => `${goal.id}:${tier}`;
-  const maxMaps = (a, b) => Object.fromEntries([...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])]
-    .map((key) => [key, Math.max(a?.[key] || 0, b?.[key] || 0)]));
-  const earnedCoins = (state) => sum(Object.values(state?.claims || {}).map((claim) => claim.coins));
-  const achievementImage = (id) => `./assets/ui/achievements/${id}.webp`;
+  const sum = (values: any) => values.reduce((total: any, value: any) => total + (Number(value) || 0), 0);
+  const label = (value: any, en: any) => en ? value.en : value.ru;
+  const keyOf = (goal: any, tier: any) => `${goal.id}:${tier}`;
+  const maxMaps = (a: any, b: any) => Object.fromEntries([...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])]
+    .map((key: any) => [key, Math.max(a?.[key] || 0, b?.[key] || 0)]));
+  const earnedCoins = (state: any) => sum(Object.values(state?.claims || {}).map((claim: any) => claim.coins));
+  const achievementImage = (id: any) => `./assets/ui/achievements/${id}.webp`;
 
-  function merge(local, cloud) {
+  function merge(local: any, cloud: any) {
     const a = { ...makeState(), ...local }, b = { ...makeState(), ...cloud };
-    const counters = {};
+    const counters: Record<string, any> = {};
     for (const id of new Set([...Object.keys(a.counters), ...Object.keys(b.counters)])) {
       counters[id] = maxMaps(a.counters[id], b.counters[id]);
     }
-    const distinct = {};
+    const distinct: Record<string, any> = {};
     for (const key of new Set([...Object.keys(a.distinct), ...Object.keys(b.distinct)])) {
       distinct[key] = { ...a.distinct[key], ...b.distinct[key] };
     }
@@ -40,7 +41,8 @@ ensureSurvivorGame();
   }
 
   class Archive {
-    constructor(game) {
+    [key: string]: any;
+    constructor(game: any) {
       this.game = game;
       this.dirty = false;
       this.ready = false;
@@ -73,7 +75,7 @@ ensureSurvivorGame();
       this.dialog = document.createElement("dialog");
       this.dialog.className = "archive-dialog";
       this.dialog.setAttribute("aria-labelledby","archive-title");
-      this.dialog.addEventListener("click", (event) => this.onClick(event));
+      this.dialog.addEventListener("click", (event: any) => this.onClick(event));
       document.body.append(this.dialog);
       this.toast = document.createElement("div");
       this.toast.className = "archive-toast";
@@ -91,7 +93,7 @@ ensureSurvivorGame();
 
     newId() { return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
     get en() { return this.game.i18n.getLanguage() === "en"; }
-    txt(ru, en) { return this.en ? en : ru; }
+    txt(ru: any, en: any) { return this.en ? en : ru; }
     state() { return this.game.metaState.remasterArchive ||= makeState(); }
 
     initialize() {
@@ -112,9 +114,9 @@ ensureSurvivorGame();
     historyRecords() {
       const progress = this.game.runModeProgress || {};
       return [["original",progress.records], ...Object.entries(progress.locationRecords || {})]
-        .flatMap(([location, records]) => Object.entries(records || {}).flatMap(([mode, difficulties]) =>
-          Object.entries(difficulties).flatMap(([difficulty, variants]) =>
-            Object.entries(variants).map(([variant, entry]) => ({location,mode,difficulty,variant,...entry})))));
+        .flatMap(([location, records]: any) => Object.entries(records || {}).flatMap(([mode, difficulties]: any) =>
+          Object.entries(difficulties).flatMap(([difficulty, variants]: any) =>
+            Object.entries(variants).map(([variant, entry]: any) => ({location,mode,difficulty,variant,...entry})))));
     }
 
     recover() {
@@ -122,23 +124,23 @@ ensureSurvivorGame();
       const previous = meta.lastRunSummary;
       const totals = meta.remasterCombatStats;
       const legacyLoot = new Map([
-        ...Object.values(meta.equipment || {}).filter((item) => item?.id).map((item) => [item.id,item]),
-        ...(meta.remasterDevelopment?.owned || []).map((id) => [id,Development.items[id]]),
-        ...(meta.echoSet || []).map((id) => [id,{id,rarity:"legendary"}]),
+        ...Object.values(meta.equipment || {}).filter((item: any) => item?.id).map((item: any) => [item.id,item]),
+        ...(meta.remasterDevelopment?.owned || []).map((id: any) => [id,Development.items[id]]),
+        ...(meta.echoSet || []).map((id: any) => [id,{id,rarity:"legendary"}]),
       ]);
       if (!state.legacy) {
-        const knownMission = (metric) => Math.max(0,
-          ...Object.entries(meta.remasterMissions?.periods || {}).flatMap(([kind,board]) =>
-            board.tasks.filter((task)=>window.SurvivorGame.MissionBoardConfig.periods[kind]?.pool
-              .some((rule)=>rule.id === task.id && rule.metric === metric))
-              .map((task)=>sum(Object.values(task.progress.runs)))));
+        const knownMission = (metric: any) => Math.max(0,
+          ...Object.entries(meta.remasterMissions?.periods || {}).flatMap(([kind,board]: any) =>
+            board.tasks.filter((task: any)=>sg.MissionBoardConfig.periods[kind]?.pool
+              .some((rule: any)=>rule.id === task.id && rule.metric === metric))
+              .map((task: any)=>sum(Object.values(task.progress.runs)))));
         state.legacy = { at:Date.now(), counts:{
           kills:Math.max(previous?.missionStats?.counters?.kill || 0, knownMission("kill")),
           bosses:Math.max(meta.totalBosses || 0, knownMission("boss")),
           minis:Math.max(previous?.missionStats?.counters?.mini || 0, knownMission("mini")),
           damage:sum(Object.values(totals?.damageBySource || {})), evolutions:sum(Object.values(totals?.evolutions || {})),
-          tasks:sum(Object.values(meta.remasterActivities?.tasks || {}).map((x) => x.completed)),
-          danger:sum(Object.entries(meta.remasterActivities?.events || {}).filter(([id]) => RunActivitiesConfig.events[id]?.coins).map(([,x]) => x.completed)),
+          tasks:sum(Object.values(meta.remasterActivities?.tasks || {}).map((x: any) => x.completed)),
+          danger:sum(Object.entries(meta.remasterActivities?.events || {}).filter(([id]: any) => RunActivitiesConfig.events[id]?.coins).map(([,x]: any) => x.completed)),
           loot:legacyLoot.size,
         }};
         for (const [id,item] of legacyLoot) {
@@ -159,17 +161,17 @@ ensureSurvivorGame();
         this.maximum(`level_${previous.classType}`,15);
       }
       if (previous?.build && previous.classType) this.rememberBuild(previous.classType,previous.build);
-      for (const [id, value] of Object.entries(totals?.damageBySource || {})) if (value > 0) this.unique("sources",id);
-      for (const [id, value] of Object.entries(totals?.evolutions || {})) if (value > 0) {
+      for (const [id, value] of Object.entries(totals?.damageBySource || {}) as Array<[string, number]>) if (value > 0) this.unique("sources",id);
+      for (const [id, value] of Object.entries(totals?.evolutions || {}) as Array<[string, number]>) if (value > 0) {
         this.unique("recipes",id);
         this.see(`evolution:${id}`);
       }
-      for (const [id, stats] of Object.entries(meta.classStats || {})) if (stats.runs > 0) this.see(`class:${id}`);
+      for (const [id, stats] of Object.entries(meta.classStats || {}) as Array<[string, any]>) if (stats.runs > 0) this.see(`class:${id}`);
       for (const id of Object.keys(previous?.build?.weapons || {})) this.see(id === "blaster" && previous.classType === "guardian" ? "weapon:crossbow" : `weapon:${id}`);
       if (previous?.specialization) this.specialization(previous.specialization);
-      for (const [id,count] of Object.entries(previous?.build?.ranks || {})) if (count > 0) this.see(`upgrade:${id}`);
-      for (const [id, stats] of Object.entries(meta.remasterActivities?.tasks || {})) if (stats.completed || stats.failed) this.see(`task:${id}`);
-      for (const [id, stats] of Object.entries(meta.remasterActivities?.events || {})) if (stats.completed || stats.failed) this.see(`event:${id}`);
+      for (const [id, count] of Object.entries(previous?.build?.ranks || {}) as Array<[string, number]>) if (count > 0) this.see(`upgrade:${id}`);
+      for (const [id, stats] of Object.entries(meta.remasterActivities?.tasks || {}) as Array<[string, any]>) if (stats.completed || stats.failed) this.see(`task:${id}`);
+      for (const [id, stats] of Object.entries(meta.remasterActivities?.events || {}) as Array<[string, any]>) if (stats.completed || stats.failed) this.see(`event:${id}`);
       for (const ability of this.game.getRebirthAbilityOptions()) {
         if ((meta.classRebirths?.[ability.classType]?.stage || 0) >= ability.requiresRebirth) this.see(`ability:${ability.id}`);
       }
@@ -181,13 +183,13 @@ ensureSurvivorGame();
       const meta = this.game.metaState;
       if (!this.game.runModeProgress || state.legacy.modesRead) return;
       const records = this.historyRecords();
-      const won = (mode) => records.filter((entry) => entry.mode === mode && entry.wins > 0);
+      const won = (mode: any) => records.filter((entry: any) => entry.mode === mode && entry.wins > 0);
       const operations = won("operation"), trials = won("challenges");
       const counts = state.legacy.counts;
-      counts.ops = sum(operations.map((entry) => entry.wins));
-      counts.trials = sum(trials.map((entry) => entry.wins));
-      counts.hard = sum(operations.filter((entry) => entry.difficulty !== "normal").map((entry) => entry.wins));
-      counts.nightmare = sum(operations.filter((entry) => entry.difficulty === "nightmare").map((entry) => entry.wins));
+      counts.ops = sum(operations.map((entry: any) => entry.wins));
+      counts.trials = sum(trials.map((entry: any) => entry.wins));
+      counts.hard = sum(operations.filter((entry: any) => entry.difficulty !== "normal").map((entry: any) => entry.wins));
+      counts.nightmare = sum(operations.filter((entry: any) => entry.difficulty === "nightmare").map((entry: any) => entry.wins));
       for (const entry of operations) this.unique("operationMaps",entry.location);
       for (const entry of trials) this.unique("trialKinds",entry.variant);
       for (const entry of [...operations,...trials]) {
@@ -201,24 +203,24 @@ ensureSurvivorGame();
         if (entry.mode === "challenges") this.see(`challenge:${entry.variant}`);
       }
       this.maximum("wave",Math.max(meta.bestWave > 10 ? meta.bestWave : 0,
-        ...records.filter((entry)=>entry.mode === "survival").map((entry)=>entry.bestWave || 0)));
+        ...records.filter((entry: any)=>entry.mode === "survival").map((entry: any)=>entry.bestWave || 0)));
       state.legacy.modesRead = true;
       this.dirty = true;
     }
 
-    count(key, amount = 1) {
+    count(key: any, amount: any= 1) {
       if (!this.ready || !(amount > 0)) return;
       const counts = this.state().counters[key] ||= {};
       counts[this.device] = (counts[this.device] || 0) + amount;
       this.dirty = true;
     }
-    maximum(key, value) {
+    maximum(key: any, value: any) {
       const high = this.state().best;
       if (!(value > (high[key] || 0))) return;
       high[key] = value;
       this.dirty = true;
     }
-    unique(key, id) {
+    unique(key: any, id: any) {
       if (!id) return;
       const distinct = this.state().distinct[key] ||= {};
       if (!distinct[id] && Object.keys(distinct).length < 100) {
@@ -226,7 +228,7 @@ ensureSurvivorGame();
         this.dirty = true;
       }
     }
-    see(id) {
+    see(id: any) {
       if (!this.ready || this.state().seen[id]) return;
       this.state().seen[id] = Date.now();
       this.dirty = true;
@@ -242,11 +244,11 @@ ensureSurvivorGame();
       this.see(`location:${selection.location || "original"}`);
       if (selection.challenge) this.see(`challenge:${selection.challenge}`);
     }
-    loadout(player) {
+    loadout(player: any) {
       if (!this.run) return;
       this.see(`class:${player.classType}`);
       this.level(player);
-      for (const [id, weapon] of Object.entries(player.weapons)) if (weapon.enabled) {
+      for (const [id, weapon] of Object.entries(player.weapons) as Array<[string, any]>) if (weapon.enabled) {
         this.see(id === "blaster" && player.classType === "guardian" ? "weapon:crossbow" : `weapon:${id}`);
       }
       if (player.classType === "assault" && player.weapons.blaster.enabled) this.see("ability:grenade");
@@ -256,9 +258,9 @@ ensureSurvivorGame();
       }
       if (player.classType === "mage") this.see("ability:nova");
     }
-    level(player) { if (this.run) this.maximum(`level_${player.classType}`,player.level); }
-    specialization(id) { this.see(`spec:${id}`); this.unique("specs",id); }
-    upgrade(card) {
+    level(player: any) { if (this.run) this.maximum(`level_${player.classType}`,player.level); }
+    specialization(id: any) { this.see(`spec:${id}`); this.unique("specs",id); }
+    upgrade(card: any) {
       if (!this.run) return;
       if (card.evolutionCard) {
         const id = card.id.slice("evolution_".length);
@@ -268,18 +270,18 @@ ensureSurvivorGame();
         this.maximum("evolutionsRun",Object.keys(this.game.player.combatBuild.evolutions).length);
       } else if (card.combatCard) this.see(`upgrade:${card.id.slice("combat_".length)}`);
     }
-    ability(type) {
+    ability(type: any) {
       if (!this.run) return;
       this.count(type);
-      const id = { berserk:"assault_berserk", citadel:"guardian_citadel", nova:"nova" }[type];
+      const id = ({ berserk:"assault_berserk", citadel:"guardian_citadel", nova:"nova" } as Record<string, string>)[type];
       if (id) this.see(`ability:${id}`);
     }
-    encounter(enemy) {
+    encounter(enemy: any) {
       if (!this.run || enemy.archiveSeen) return;
       enemy.archiveSeen = true;
       this.see(enemy.isBoss ? `boss:${enemy.arenaBoss?.id || "original"}` : enemy.miniBoss ? `mini:${enemy.miniBoss.type}` : `enemy:${enemy.type}`);
     }
-    defeat(enemy) {
+    defeat(enemy: any) {
       if (!this.run || this.run.finished) return;
       this.encounter(enemy);
       this.count("kills");
@@ -287,7 +289,7 @@ ensureSurvivorGame();
       if (enemy.isBoss) { this.count("bosses"); this.unique("bossKinds",enemy.arenaBoss?.id || "original"); }
       else if (enemy.miniBoss) this.count("minis");
     }
-    hit(actual, source, critical, execution) {
+    hit(actual: any, source: any, critical: any, execution: any) {
       if (!this.run || this.run.finished || actual <= 0) return;
       this.count("damage",actual);
       this.unique("sources",source);
@@ -301,7 +303,7 @@ ensureSurvivorGame();
       this.run.damaged = true;
       this.run.flawless = 0;
     }
-    tick(dt) {
+    tick(dt: any) {
       if (!this.run || this.run.finished || this.game.player.hp <= 0 || this.game.isGameOver) return;
       const wave = this.game.spawnSystem.getWaveState();
       this.maximum("time",Math.floor(this.game.survivalTime));
@@ -311,10 +313,10 @@ ensureSurvivorGame();
         this.maximum("flawless",Math.floor(this.run.flawless));
       }
     }
-    waveCleared(number) {
+    waveCleared(number: any) {
       if (this.run && !this.run.damaged && this.game.activeRunSelection?.mode === "survival") this.maximum("cleanWaves",number);
     }
-    activity(state, completed = false) {
+    activity(state: any, completed: any= false) {
       if (!this.run) return;
       this.see(`${state.kind === "tasks" ? "task" : "event"}:${state.id}`);
       if (completed) {
@@ -322,7 +324,7 @@ ensureSurvivorGame();
         else if (state.rules.coins) this.count("danger");
       }
     }
-    discoverLoot(item) {
+    discoverLoot(item: any) {
       if (item.setId) this.see(`set:${item.setId}`);
       if (item.id?.startsWith("echo_")) this.see("set:echo");
       if (item.setId || item.exclusive || item.id?.startsWith("echo_")) this.see(`item:${item.id}`);
@@ -331,7 +333,7 @@ ensureSurvivorGame();
       if (item.rarity === "epic") this.maximum("epicLoot",1);
       if (item.rarity === "legendary") this.maximum("legendLoot",1);
     }
-    loot(item) {
+    loot(item: any) {
       if (!this.ready || !item?.id || this.itemIds.has(item.id)) return;
       if (this.itemIds.size < 3000) this.itemIds.add(item.id);
       this.discoverLoot(item);
@@ -360,7 +362,7 @@ ensureSurvivorGame();
       this.scan(true);
     }
 
-    rememberBuild(classType, build) {
+    rememberBuild(classType: any, build: any) {
       const weapons = Object.keys(build.weapons || {}).sort();
       const evolutions = Object.values(build.evolutions || {}).sort();
       if (weapons.length >= 2) this.unique("builds",`${classType}|${weapons.join(",")}|${build.specialization || ""}|${evolutions.join(",")}`);
@@ -370,44 +372,44 @@ ensureSurvivorGame();
     measures() {
       const meta = this.game.metaState, state = this.state();
       const result = {...state.legacy?.counts,...state.best};
-      for (const [key, counts] of Object.entries(state.counters)) result[key] = (result[key] || 0) + sum(Object.values(counts));
-      for (const [key, entries] of Object.entries(state.distinct)) result[key] = Object.keys(entries).length;
-      result.rebirth = sum(Object.values(meta.classRebirths || {}).map((value)=>value.stage));
-      result.meta = sum(Object.values(meta.metaUpgradesByClass || {}).map((entry)=>sum(Object.values(entry))));
+      for (const [key, counts] of Object.entries(state.counters) as Array<[string, Record<string, number>]>) result[key] = (result[key] || 0) + sum(Object.values(counts));
+      for (const [key, entries] of Object.entries(state.distinct) as Array<[string, Record<string, unknown>]>) result[key] = Object.keys(entries).length;
+      result.rebirth = sum(Object.values(meta.classRebirths || {}).map((value: any)=>value.stage));
+      result.meta = sum(Object.values(meta.metaUpgradesByClass || {}).map((entry: any)=>sum(Object.values(entry))));
       const learned = meta.remasterDevelopment?.learned || {};
-      result.learned = Object.values(learned).filter((rank)=>rank>0).length;
-      result.capstones = Object.values(Development.config.trees).flat().filter((branch)=>learned[branch.nodes.at(-1).id]>0).length;
+      result.learned = Object.values(learned).filter((rank: any)=>rank>0).length;
+      result.capstones = Object.values(Development.config.trees).flat().filter((branch: any)=>learned[branch.nodes.at(-1).id]>0).length;
       const owned = meta.remasterDevelopment?.owned || [];
-      result.pieces = new Set(owned.filter((id)=>Development.items[id]?.setId)).size;
+      result.pieces = new Set(owned.filter((id: any)=>Development.items[id]?.setId)).size;
       result.sets = new Set(meta.remasterDevelopment?.completedSets || []).size;
-      result.codexPercent = Math.floor(this.entries.filter((entry)=>state.seen[entry.id]).length / Math.max(1,this.entries.length)*100);
+      result.codexPercent = Math.floor(this.entries.filter((entry: any)=>state.seen[entry.id]).length / Math.max(1,this.entries.length)*100);
       const receipts = meta.remasterMissions?.receipts || {};
-      const slots = window.SurvivorGame.MissionBoardConfig.count;
-      result.daily = sum(Object.entries(receipts).filter(([id])=>id.startsWith("daily:")).map(([,claims])=>claims.slice(0,slots).filter(Boolean).length));
-      result.weeklyBonus = Object.entries(receipts).filter(([id,claims])=>id.startsWith("weekly:") && claims[slots]).length;
+      const slots = sg.MissionBoardConfig.count;
+      result.daily = sum(Object.entries(receipts).filter(([id]: any)=>id.startsWith("daily:")).map(([,claims]: any)=>claims.slice(0,slots).filter(Boolean).length));
+      result.weeklyBonus = Object.entries(receipts).filter(([id,claims]: any)=>id.startsWith("weekly:") && claims[slots]).length;
       return result;
     }
 
-    reward(goal, tier) {
+    reward(goal: any, tier: any) {
       const challenge = config.challenges[goal.prize];
       const prize = challenge ? (challenge.gate[1] === tier ? goal.prize : undefined)
         : tier === goal.targets.length - 1 ? goal.prize : undefined;
       return { coins:config.rewardCoins[Math.min(3,goal.grade + tier)] + config.tierBonus*tier,
         prize };
     }
-    scan(notify) {
+    scan(notify: any) {
       if (!this.ready) return;
       this.recoverRunModes();
-      for (const [kind,board] of Object.entries(this.game.metaState.remasterMissions?.periods || {})) {
+      for (const [kind, board] of Object.entries(this.game.metaState.remasterMissions?.periods || {}) as Array<[string, any]>) {
         for (const task of board.tasks) this.see(`mission:${kind}:${task.id}`);
       }
       if (this.game.getRebirthAbilityOptions) for (const ability of this.game.getRebirthAbilityOptions()) {
         if ((this.game.metaState.classRebirths?.[ability.classType]?.stage || 0) >= ability.requiresRebirth) this.see(`ability:${ability.id}`);
       }
       const state = this.state(), metrics = this.measures();
-      const rewardPending = goals.some((goal) => goal.targets.some((target,tier) => !state.claims[keyOf(goal,tier)] && (metrics[goal.metric]||0)>=target));
+      const rewardPending = goals.some((goal: any) => goal.targets.some((target: any,tier: any) => !state.claims[keyOf(goal,tier)] && (metrics[goal.metric]||0)>=target));
       let awarded = rewardPending && this.syncReceipts();
-      for (const goal of goals) goal.targets.forEach((target,tier) => {
+      for (const goal of goals) goal.targets.forEach((target: any,tier: any) => {
         const id = keyOf(goal,tier);
         if (state.claims[id] || (metrics[goal.metric] || 0) < target) return;
         const {coins,prize} = this.reward(goal,tier);
@@ -430,7 +432,7 @@ ensureSurvivorGame();
         const remote = JSON.parse(localStorage.getItem(this.game.storageKey) || "null")?.remasterArchive?.claims || {};
         const state = this.state();
         let changed = false;
-        for (const [id, receipt] of Object.entries(remote)) {
+        for (const [id, receipt] of Object.entries(remote) as Array<[string, any]>) {
           if (state.claims[id]) continue;
           state.claims[id] = receipt;
           this.game.metaState.totalCoins += Number(receipt.coins) || 0;
@@ -445,7 +447,7 @@ ensureSurvivorGame();
 
     restorePrizes() {
       let added = false;
-      for (const claim of Object.values(this.state().claims)) {
+      for (const claim of Object.values(this.state().claims) as any[]) {
         const item = Development.items[claim.prize];
         if (!item?.exclusive) continue;
         const collection = this.game.development.state().owned;
@@ -457,17 +459,17 @@ ensureSurvivorGame();
       }
       return added;
     }
-    challengeUnlocked(id) {
+    challengeUnlocked(id: any) {
       const definition = config.challenges[id];
       return !definition || Boolean(this.state().claims[`${definition.gate[0]}:${definition.gate[1]}`]);
     }
-    gateLabel(id, en) {
+    gateLabel(id: any, en: any) {
       const [goalId,tier] = config.challenges[id].gate;
       const goal = goalById[goalId];
       const target = goal.targets[tier];
-      return window.SurvivorGame.RemasterInterface.amount(label(goal.condition,en), "{n}", target, en);
+      return sg.RemasterInterface.amount(label(goal.condition,en), "{n}", target, en);
     }
-    gateImage(id) {
+    gateImage(id: any) {
       return achievementImage(config.challenges[id].gate[0]);
     }
     flush() {
@@ -477,17 +479,17 @@ ensureSurvivorGame();
       this.game.saveMetaState();
     }
 
-    unread(view) {
+    unread(view: any) {
       if (!this.ready) return 0;
       const state = this.state();
-      const list = view === "achievements" ? Object.keys(state.claims) : this.entries.filter((entry)=>state.seen[entry.id]).map((entry)=>entry.id);
-      return list.filter((id)=>!state.read[id]).length;
+      const list = view === "achievements" ? Object.keys(state.claims) : this.entries.filter((entry: any)=>state.seen[entry.id]).map((entry: any)=>entry.id);
+      return list.filter((id: any)=>!state.read[id]).length;
     }
     updateMenu() {
-      for (const [view,button] of Object.entries(this.buttons)) {
+      for (const [view, button] of Object.entries(this.buttons) as Array<[string, any]>) {
         const title = view === "achievements" ? this.txt("Достижения","Achievements") : this.txt("Энциклопедия","Codex");
         const number = this.unread(view);
-        window.SurvivorGame.RemasterInterface.badge(button, title, number,
+        sg.RemasterInterface.badge(button, title, number,
           this.txt(view === "achievements" ? "новых достижений" : "новых записей", view === "achievements" ? "new achievements" : "new entries"));
         button.disabled = !this.ready;
       }
@@ -501,7 +503,7 @@ ensureSurvivorGame();
       }
       const now = performance.now();
       if (!this.toast.hidden && now < this.toastUntil) return;
-      const important = this.toastQueue.findIndex((entry) => entry.goal.grade === 3 || entry.goal.prize);
+      const important = this.toastQueue.findIndex((entry: any) => entry.goal.grade === 3 || entry.goal.prize);
       const next = important < 0 ? this.toastQueue.shift() : this.toastQueue.splice(important, 1)[0];
       this.toast.hidden = !next;
       if (!next) return;
@@ -552,7 +554,7 @@ ensureSurvivorGame();
       this.toast.style.setProperty("--archive-toast-x", `${center - base.left - (parent?.clientLeft || 0)}px`);
       this.toast.style.setProperty("--archive-toast-y", `${bottom - base.top - (parent?.clientTop || 0) + 10}px`);
     }
-    open(view) {
+    open(view: any) {
       if (!this.ready) return;
       this.view = view;
       this.category = view === "achievements" ? config.categories[0].id : Object.keys(codex.categories)[0];
@@ -563,7 +565,7 @@ ensureSurvivorGame();
       this.render();
       if (!this.dialog.open) this.dialog.showModal();
     }
-    onClick(event) {
+    onClick(event: any) {
       const button = event.target.closest("button");
       if (!button) return;
       const previousEntry = this.selected;
@@ -581,7 +583,7 @@ ensureSurvivorGame();
       }
       if (button.dataset.goal && goalById[button.dataset.goal]) {
         const goal = goalById[button.dataset.goal];
-        goal.targets.forEach((_,tier) => {
+        goal.targets.forEach((_: any,tier: any) => {
           const id = keyOf(goal,tier);
           if (this.state().claims[id]) this.state().read[id] = true;
         });
@@ -601,14 +603,14 @@ ensureSurvivorGame();
       }
       this.updateMenu();
     }
-    tabs(entries) {
-      return `<nav class="archive-tabs">${entries.map(([id,name,count])=>`<button type="button" class="ui-button" data-category="${id}" aria-pressed="${this.category === id}">${label(name,this.en)} <small>${count}</small></button>`).join("")}</nav>`;
+    tabs(entries: any) {
+      return `<nav class="archive-tabs">${entries.map(([id,name,count]: any)=>`<button type="button" class="ui-button" data-category="${id}" aria-pressed="${this.category === id}">${label(name,this.en)} <small>${count}</small></button>`).join("")}</nav>`;
     }
     render() {
       const state = this.state();
       const isAchievements = this.view === "achievements";
-      const completed = isAchievements ? goals.filter((goal)=>state.claims[keyOf(goal,goal.targets.length-1)]).length
-        : this.entries.filter((entry)=>state.seen[entry.id]).length;
+      const completed = isAchievements ? goals.filter((goal: any)=>state.claims[keyOf(goal,goal.targets.length-1)]).length
+        : this.entries.filter((entry: any)=>state.seen[entry.id]).length;
       const total = isAchievements ? goals.length : this.entries.length;
       const title = isAchievements ? this.txt("Достижения","Achievements") : this.txt("Энциклопедия","Codex");
       this.dialog.innerHTML = `<header class="archive-header"><div><h2 id="archive-title">${title}</h2><p>${completed}/${total} · ${Math.floor(completed/Math.max(1,total)*100)}%</p>
@@ -622,14 +624,14 @@ ensureSurvivorGame();
     }
     renderAchievements() {
       const state = this.state(), metrics = this.measures();
-      const tab = config.categories.find((category)=>category.id === this.category);
-      const tabs = config.categories.map((category)=>[category.id,category.name,
-        `${category.goals.filter((goal)=>state.claims[keyOf(goal,goal.targets.length-1)]).length}/10`]);
-      return this.tabs(tabs) + `<div class="archive-list">${tab.goals.map((goal)=>{
-        const count = goal.targets.filter((_,tier)=>state.claims[keyOf(goal,tier)]).length;
+      const tab = config.categories.find((category: any)=>category.id === this.category);
+      const tabs = config.categories.map((category: any)=>[category.id,category.name,
+        `${category.goals.filter((goal: any)=>state.claims[keyOf(goal,goal.targets.length-1)]).length}/10`]);
+      return this.tabs(tabs) + `<div class="archive-list">${tab.goals.map((goal: any)=>{
+        const count = goal.targets.filter((_: any,tier: any)=>state.claims[keyOf(goal,tier)]).length;
         const tier = Math.min(count,goal.targets.length-1), target = goal.targets[tier];
         const progress = Math.min(target,Math.floor(metrics[goal.metric] || 0));
-        const isNew = goal.targets.some((_,n)=>state.claims[keyOf(goal,n)] && !state.read[keyOf(goal,n)]);
+        const isNew = goal.targets.some((_: any,n: any)=>state.claims[keyOf(goal,n)] && !state.read[keyOf(goal,n)]);
         const reward = this.reward(goal,tier);
         const finalPrize = goal.prize;
         const prizeItem = Development.items[finalPrize];
@@ -640,8 +642,8 @@ ensureSurvivorGame();
           <div><h3>${label(goal.name,this.en)}${isNew ? ' <span class="archive-new">●</span>' : ""}</h3>
           <small>${this.txt(["Простое","Среднее","Сложное","Редкое"][goal.grade],["Easy","Medium","Hard","Rare"][goal.grade])}
             ${goal.targets.length>1 ? `· ${count}/${goal.targets.length}` : ""}</small>
-          <p>${window.SurvivorGame.RemasterInterface.amount(label(goal.condition,this.en), "{n}", target, this.en)}</p>
-          <div class="archive-tiers" aria-hidden="true">${goal.targets.map((_, i) => `<i data-earned="${i < count}"></i>`).join("")}</div>
+          <p>${sg.RemasterInterface.amount(label(goal.condition,this.en), "{n}", target, this.en)}</p>
+          <div class="archive-tiers" aria-hidden="true">${goal.targets.map((_: any, i: any) => `<i data-earned="${i < count}"></i>`).join("")}</div>
           <progress value="${progress}" max="${target}" aria-label="${label(goal.name,this.en)}"></progress>
           <small>${progress.toLocaleString()}/${target.toLocaleString()} · +${reward.coins} ${this.txt("монет","coins")}${prizeName && !prizeItem ? ` · ${this.txt("Ступень","Tier")} ${rewardTier + 1}: ${prizeName}` : ""}</small>
           ${prizeItem ? `<span class="archive-prize" data-earned="${Boolean(state.claims[keyOf(goal,rewardTier)])}">
@@ -653,22 +655,22 @@ ensureSurvivorGame();
     }
     renderCodex() {
       const state = this.state();
-      const tabs = Object.entries(codex.categories).map(([id,name])=>{
-        const entries = this.entries.filter((entry)=>entry.category===id);
-        return [id,name,`${entries.filter((entry)=>state.seen[entry.id]).length}/${entries.length}`];
+      const tabs = Object.entries(codex.categories).map(([id,name]: any)=>{
+        const entries = this.entries.filter((entry: any)=>entry.category===id);
+        return [id,name,`${entries.filter((entry: any)=>state.seen[entry.id]).length}/${entries.length}`];
       });
-      const selected = this.entries.find((entry)=>entry.id===this.selected && state.seen[entry.id]);
+      const selected = this.entries.find((entry: any)=>entry.id===this.selected && state.seen[entry.id]);
       const periodId = selected?.id.startsWith("mission:") ? selected.id.split(":")[1] : "";
-      const bonus = window.SurvivorGame.MissionBoardConfig.periods[periodId]?.bonus;
+      const bonus = sg.MissionBoardConfig.periods[periodId]?.bonus;
       if (selected) return this.tabs(tabs) + `<article class="archive-detail" data-kind="${selected.category}"><img src="${selected.image}" alt=""><div>
         <span class="remaster-tag">${label(codex.categories[selected.category],this.en)}</span>
         <h3>${selected.name}</h3><p>${selected.description}</p>
         ${selected.details.some(Boolean) ? `<section class="archive-entry-data"><h4>${this.txt(
-          ({ bosses: "Атаки и фазы", sets: "Состав и бонусы", evolutions: "Рецепт", locations: "Условия локации" })[selected.category] || "Характеристики",
-          ({ bosses: "Attacks and phases", sets: "Pieces and bonuses", evolutions: "Recipe", locations: "Location details" })[selected.category] || "Details"
-        )}</h4><ul>${selected.details.filter(Boolean).map((line)=>`<li>${line}</li>`).join("")}</ul></section>` : ""}
+          ({ bosses: "Атаки и фазы", sets: "Состав и бонусы", evolutions: "Рецепт", locations: "Условия локации" } as Record<string, string>)[selected.category] || "Характеристики",
+          ({ bosses: "Attacks and phases", sets: "Pieces and bonuses", evolutions: "Recipe", locations: "Location details" } as Record<string, string>)[selected.category] || "Details"
+        )}</h4><ul>${selected.details.filter(Boolean).map((line: any)=>`<li>${line}</li>`).join("")}</ul></section>` : ""}
         ${selected.category === "modes" ? `<section class="archive-entry-data"><h4>${this.txt("Уровни сложности","Difficulty tiers")}</h4>
-          <div class="archive-run-tiers">${difficultyOrder.map((id) => `<span><img src="${runArt("difficulty",id)}" width="36" height="36" alt="">${label(difficulties[id].title,this.en)}</span>`).join("")}</div></section>` : ""}
+          <div class="archive-run-tiers">${difficultyOrder.map((id: any) => `<span><img src="${runArt("difficulty",id)}" width="36" height="36" alt="">${label(difficulties[id].title,this.en)}</span>`).join("")}</div></section>` : ""}
         ${bonus ? `<section class="archive-entry-data archive-mission-bonus">
           <img src="${activityArt(periodId,"bonus")}" width="48" height="48" alt="">
           <div><h4>${this.txt("Награда за все три задания","Reward for all three missions")}</h4>
@@ -678,11 +680,11 @@ ensureSurvivorGame();
           ${selected.achievementId ? `<img src="${achievementImage(selected.achievementId)}" width="32" height="32" alt="">` : ""}
           <span><strong>${this.txt("Как открыть","How to discover")}</strong> · ${selected.source}</span></p>
         <button type="button" class="ui-button" data-back>${this.txt("К списку","Back to list")}</button></div></article>`;
-      const entries = this.entries.filter((entry)=>entry.category === this.category && (this.filter === "all" ||
+      const entries = this.entries.filter((entry: any)=>entry.category === this.category && (this.filter === "all" ||
         (this.filter === "new" ? state.seen[entry.id] && !state.read[entry.id] : Boolean(state.seen[entry.id]) === (this.filter === "open"))));
       return this.tabs(tabs) + `<div class="archive-filters">${[["all","Все","All"],["open","Открытые","Discovered"],["locked","Закрытые","Locked"],["new","Новые","New"]]
-        .map(([id,ru,en])=>`<button type="button" class="ui-button" data-filter="${id}" aria-pressed="${this.filter===id}">${this.txt(ru,en)}</button>`).join("")}</div>
-        <div class="archive-codex-grid">${entries.map((entry)=>{
+        .map(([id,ru,en]: any)=>`<button type="button" class="ui-button" data-filter="${id}" aria-pressed="${this.filter===id}">${this.txt(ru,en)}</button>`).join("")}</div>
+        <div class="archive-codex-grid">${entries.map((entry: any)=>{
           const opened = state.seen[entry.id], isNew = opened && !state.read[entry.id];
           return `<button type="button" class="archive-entry ${opened ? "" : "is-locked"}" data-entry="${entry.id}" ${opened ? "" : "disabled"}>
             ${opened ? `<img src="${entry.image}" alt="">` : `<span class="archive-unknown" data-kind="${entry.category}" aria-hidden="true"><i class="remaster-lock"></i></span>`}<strong>${opened ? entry.name : label(codex.categories[entry.category],this.en)}${isNew ? ` <span class="remaster-tag">${this.txt("Новое","New")}</span>` : ""}</strong>
@@ -691,6 +693,6 @@ ensureSurvivorGame();
     }
   }
 
-  window.SurvivorGame.Archive = { Archive, merge, earnedCoins };
+  sg.Archive = { Archive, merge, earnedCoins };
 })();
 

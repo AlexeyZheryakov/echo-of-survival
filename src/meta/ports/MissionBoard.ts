@@ -1,11 +1,12 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/MissionBoard.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 
 ensureSurvivorGame();
 
 (() => {
-  const { MissionBoardConfig: config, Locations, Development } = window.SurvivorGame;
+  const sg = window.SurvivorGame as SgGraph;
+  const { MissionBoardConfig: config, Locations, Development } = sg;
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL("/legacy/core/mission-board.css", location.origin).href;
@@ -14,11 +15,11 @@ ensureSurvivorGame();
   const classes = ["assault", "mage", "guardian"];
   const createState = () => ({ seed: "", periods: {}, pending: {}, receipts: {}, lastSeen: 0 });
   const track = () => ({ runs: {}, unique: [] });
-  const localize = (value, en) => en ? value.en : value.ru;
+  const localize = (value: any, en: any) => en ? value.en : value.ru;
   const newId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const receiptKey = (kind, start) => `${kind}:${start}`;
+  const receiptKey = (kind: any, start: any) => `${kind}:${start}`;
 
-  function hash(text) {
+  function hash(text: any) {
     let value = 2166136261;
     for (let index = 0; index < text.length; index += 1) {
       value = Math.imul(value ^ text.charCodeAt(index), 16777619);
@@ -26,39 +27,39 @@ ensureSurvivorGame();
     return value >>> 0;
   }
 
-  function periodStart(timestamp, rule) {
+  function periodStart(timestamp: any, rule: any) {
     return Math.floor((timestamp - rule.offset) / rule.duration) * rule.duration + rule.offset;
   }
 
-  function mergeTrack(a, b) {
-    const runs = { ...a.runs };
-    for (const [id, value] of Object.entries(b.runs)) runs[id] = Math.max(runs[id] || 0, value);
+  function mergeTrack(a: any, b: any) {
+    const runs: Record<string, number> = { ...a.runs };
+    for (const [id, value] of Object.entries(b.runs) as Array<[string, number]>) runs[id] = Math.max(runs[id] || 0, value);
     return { runs, unique: [...new Set([...a.unique, ...b.unique])] };
   }
 
-  function mergeReceipt(local, cloud) {
+  function mergeReceipt(local: any, cloud: any) {
     if (!local || !cloud) return local || cloud || null;
     if (local[2] !== "weekly" || cloud[2] !== "weekly") return local[2] === "weekly" ? cloud : local;
     return (local[1] || "") <= (cloud[1] || "") ? local : cloud;
   }
 
-  function reconcileOwnership(development, missions) {
+  function reconcileOwnership(development: any, missions: any) {
     if (!development?.weeklyOnly?.length) return;
     const valid = new Set(Object.values(missions?.receipts || {}).flat()
-      .filter((entry) => entry?.[1]).map((entry) => entry[1]));
-    const superseded = new Set(development.weeklyOnly.filter((id) => !valid.has(id)));
+      .filter((entry: any) => entry?.[1]).map((entry: any) => entry[1]));
+    const superseded = new Set(development.weeklyOnly.filter((id: any) => !valid.has(id)));
     if (!superseded.size) return;
-    development.owned = development.owned.filter((id) => !superseded.has(id));
-    development.weeklyOnly = development.weeklyOnly.filter((id) => !superseded.has(id));
+    development.owned = development.owned.filter((id: any) => !superseded.has(id));
+    development.weeklyOnly = development.weeklyOnly.filter((id: any) => !superseded.has(id));
     for (const [position, id] of Object.entries(development.gear || {})) {
       if (superseded.has(id)) delete development.gear[position];
     }
   }
 
-  function merge(local, cloud) {
+  function merge(local: any, cloud: any) {
     const a = { ...createState(), ...local }, b = { ...createState(), ...cloud };
-    const merged = { seed: a.seed || b.seed, periods: {}, pending: { ...a.pending, ...b.pending },
-      receipts: {}, lastSeen: Math.max(a.lastSeen, b.lastSeen) };
+    const merged = { seed: a.seed || b.seed, periods: {} as Record<string, any>, pending: { ...a.pending, ...b.pending },
+      receipts: {} as Record<string, any>, lastSeen: Math.max(a.lastSeen, b.lastSeen) };
     for (const kind of kinds) {
       const current = a.periods[kind], remote = b.periods[kind];
       if (!current || !remote || current.start !== remote.start) {
@@ -68,48 +69,49 @@ ensureSurvivorGame();
         if (older) merged.pending[receiptKey(kind, older.start)] = older;
         continue;
       }
-      const sorted = [current, remote].sort((x, y) => x.issued - y.issued ||
-        x.tasks.map((task) => task.id + (task.classType || "")).join("|").localeCompare(
-          y.tasks.map((task) => task.id + (task.classType || "")).join("|")));
+      const sorted = [current, remote].sort((x: any, y: any) => x.issued - y.issued ||
+        x.tasks.map((task: any) => task.id + (task.classType || "")).join("|").localeCompare(
+          y.tasks.map((task: any) => task.id + (task.classType || "")).join("|")));
       const [winner, other] = sorted;
       merged.periods[kind] = {
-        ...winner, tasks: winner.tasks.map((task) => {
-          const counterpart = other.tasks.find((item) => item.id === task.id && item.classType === task.classType);
+        ...winner, tasks: winner.tasks.map((task: any) => {
+          const counterpart = other.tasks.find((item: any) => item.id === task.id && item.classType === task.classType);
           return counterpart ? { ...task, progress: mergeTrack(task.progress, counterpart.progress) } : task;
         }),
       };
     }
     for (const key of new Set([...Object.keys(a.receipts), ...Object.keys(b.receipts)])) {
-      merged.receipts[key] = Array.from({ length: config.count + 1 }, (_, index) =>
+      merged.receipts[key] = Array.from({ length: config.count + 1 }, (_: any, index: any) =>
         mergeReceipt(a.receipts[key]?.[index], b.receipts[key]?.[index]));
     }
     return merged;
   }
 
-  const earnedCoins = (state) => Object.values(state?.receipts || {}).reduce((sum, period) =>
-    sum + period.reduce((subtotal, claim) => subtotal + (claim?.[0] || 0), 0), 0);
+  const earnedCoins = (state: any) => Object.values(state?.receipts || {}).reduce((sum: any, period: any) =>
+    sum + period.reduce((subtotal: any, claim: any) => subtotal + (claim?.[0] || 0), 0), 0);
 
-  function progress(task, definition) {
+  function progress(task: any, definition: any) {
     if (definition.aggregation === "unique") return task.progress.unique.length;
     const values = Object.values(task.progress.runs);
-    if (definition.aggregation === "max") return Math.max(0, ...values);
-    return values.reduce((sum, value) => sum + value, 0);
+    if (definition.aggregation === "max") return Math.max(0, ...(values as number[]));
+    return (values as number[]).reduce((sum: number, value: number) => sum + value, 0);
   }
 
-  function rewardFor(kind, start, slot, owned = []) {
+  function rewardFor(kind: any, start: any, slot: any, owned: any= []) {
     const rule = config.periods[kind];
     const reward = slot === config.count ? rule.bonus : rule.reward;
     const key = `${receiptKey(kind, start)}:${slot}`;
     const chance = hash(key + ":chance") / 2 ** 32;
-    const catalogue = Object.values(Development.items).filter((item) => item.setId).map((item) => item.id);
-    const missing = slot === config.count && kind === "weekly" ? catalogue.filter((id) => !owned.includes(id)) : [];
+    const catalogue = Object.values(Development.items).filter((item: any) => item.setId).map((item: any) => item.id);
+    const missing = slot === config.count && kind === "weekly" ? catalogue.filter((id: any) => !owned.includes(id)) : [];
     const pool = missing.length ? missing : catalogue;
     const item = chance < (reward.setChance || 0) ? pool[hash(key + ":item") % pool.length] : null;
     return kind === "weekly" && slot === config.count ? [reward.coins, item, "weekly"] : [reward.coins, item];
   }
 
   class MissionBoard {
-    constructor(game) {
+    [key: string]: any;
+    constructor(game: any) {
       this.game = game;
       this.ready = false;
       this.dirty = false;
@@ -131,7 +133,7 @@ ensureSurvivorGame();
       this.dialog = document.createElement("dialog");
       this.dialog.className = "mission-board";
       this.dialog.setAttribute("aria-labelledby", "mission-title");
-      this.dialog.addEventListener("click", (event) => this.onClick(event));
+      this.dialog.addEventListener("click", (event: any) => this.onClick(event));
       document.body.append(this.dialog);
       this.updateBadge();
     }
@@ -171,9 +173,9 @@ ensureSurvivorGame();
       }, 1000);
     }
 
-    eligible(definition) {
+    eligible(definition: any) {
       const state = this.game.metaState;
-      const bestWave = Math.max(1, state.bestWave || 1, ...Object.values(state.classStats || {}).map((entry) => entry.bestWave || 1));
+      const bestWave = Math.max(1, state.bestWave || 1, ...Object.values(state.classStats || {}).map((entry: any) => entry.bestWave || 1));
       const advanced = (state.totalBosses || 0) > 0;
       if (definition.audience === "beginner" && advanced || definition.audience === "advanced" && !advanced) return false;
       if (bestWave < (definition.minWave ?? 1) || bestWave > (definition.maxWave ?? Infinity)) return false;
@@ -181,19 +183,19 @@ ensureSurvivorGame();
         return this.game.runModeSelector?.isUnlocked("operation", "hard") === true;
       }
       if (definition.requires === "locations") {
-        const opened = Locations.locations.filter(({ id }) =>
+        const opened = Locations.locations.filter(({ id }: any) =>
           Locations.isUnlocked(this.game.runModeProgress || {}, id));
         return opened.length >= definition.target;
       }
       return true;
     }
 
-    issue(kind, start, now) {
+    issue(kind: any, start: any, now: any) {
       const seed = `${this.state().seed}:${kind}:${start}`;
-      const tasks = config.periods[kind].pool.filter((definition) => this.eligible(definition))
-        .map((definition) => ({ definition, score: hash(seed + ":" + definition.id) }))
-        .sort((a, b) => a.score - b.score)
-        .slice(0, config.count).map(({ definition }) => ({
+      const tasks = config.periods[kind].pool.filter((definition: any) => this.eligible(definition))
+        .map((definition: any) => ({ definition, score: hash(seed + ":" + definition.id) }))
+        .sort((a: any, b: any) => a.score - b.score)
+        .slice(0, config.count).map(({ definition }: any) => ({
           id: definition.id, target: definition.target, progress: track(),
           classType: definition.randomClass ? classes[hash(seed + ":class") % classes.length] : null,
         }));
@@ -206,9 +208,9 @@ ensureSurvivorGame();
       const state = this.state();
       let changed = false;
       state.pending ||= {};
-      if (Object.keys(state.pending).length || kinds.some((kind) =>
+      if (Object.keys(state.pending).length || kinds.some((kind: any) =>
         state.periods[kind]?.start !== periodStart(timestamp, config.periods[kind]))) this.syncLocalReceipts();
-      for (const [key, board] of Object.entries(state.pending)) {
+      for (const [key, board] of Object.entries(state.pending) as Array<[string, any]>) {
         const kind = key.split(":")[0];
         if (!config.periods[kind] || board.start >= periodStart(timestamp, config.periods[kind])) continue;
         for (let slot = 0; slot <= config.count; slot += 1) this.grant(kind, board, slot);
@@ -238,20 +240,20 @@ ensureSurvivorGame();
       }
     }
 
-    recheckEligibility(kind, board) {
-      const needsReplacement = board.tasks.some((task, slot) => {
+    recheckEligibility(kind: any, board: any) {
+      const needsReplacement = board.tasks.some((task: any, slot: any) => {
         const definition = this.definition(kind, task);
         return definition?.requires && !this.eligible(definition) && !this.completed(kind, board, slot);
       });
       if (!needsReplacement) return false;
       let changed = false;
       const seed = this.state().seed;
-      const candidates = config.periods[kind].pool.filter((definition) => !definition.randomClass && this.eligible(definition))
-        .sort((a, b) => hash(`${seed}:${board.start}:${a.id}`) - hash(`${seed}:${board.start}:${b.id}`));
-      board.tasks.forEach((task, slot) => {
+      const candidates = config.periods[kind].pool.filter((definition: any) => !definition.randomClass && this.eligible(definition))
+        .sort((a: any, b: any) => hash(`${seed}:${board.start}:${a.id}`) - hash(`${seed}:${board.start}:${b.id}`));
+      board.tasks.forEach((task: any, slot: any) => {
         const definition = this.definition(kind, task);
         if (!definition?.requires || this.eligible(definition) || this.completed(kind, board, slot)) return;
-        const replacement = candidates.find((candidate) => !board.tasks.some((existing) => existing.id === candidate.id));
+        const replacement = candidates.find((candidate: any) => !board.tasks.some((existing: any) => existing.id === candidate.id));
         if (!replacement) return;
         board.tasks[slot] = { id: replacement.id, target: replacement.target, progress: track(), classType: null };
         changed = true;
@@ -265,19 +267,19 @@ ensureSurvivorGame();
       this.waveReached(1);
     }
 
-    record(metric, amount = 1, distinct = null) {
+    record(metric: any, amount: any= 1, distinct: any= null) {
       if (!this.ready || !this.run || this.run.finished || amount <= 0) return;
       const current = this.run.totals[metric] || 0;
       this.run.totals[metric] = metric === "wave" ? Math.max(current, amount) : current + amount;
       const { timestamp } = this.time();
-      if (kinds.some((kind) => periodStart(timestamp, config.periods[kind]) > (this.state().periods[kind]?.start || 0))) this.rotate();
+      if (kinds.some((kind: any) => periodStart(timestamp, config.periods[kind]) > (this.state().periods[kind]?.start || 0))) this.rotate();
       const state = this.state();
       let changed = false;
       let completed = false;
       for (const kind of kinds) {
         const board = state.periods[kind];
         if (!board) continue;
-        board.tasks.forEach((task, slot) => {
+        board.tasks.forEach((task: any, slot: any) => {
           const definition = this.definition(kind, task);
           if (!definition || definition.metric !== metric || this.claimed(kind, board, slot) ||
               (task.classType && distinct !== task.classType)) return;
@@ -305,14 +307,14 @@ ensureSurvivorGame();
       }
     }
 
-    once(metric, id, amount = 1) {
+    once(metric: any, id: any, amount: any= 1) {
       const key = `${metric}:${id}`;
       if (!this.run || this.run.once.has(key)) return;
       this.run.once.add(key);
       this.record(metric, amount, id);
     }
 
-    enemyDefeated(enemy) {
+    enemyDefeated(enemy: any) {
       if (!this.run || this.run.enemies.has(enemy)) return;
       this.run.enemies.add(enemy);
       this.record("kill");
@@ -320,18 +322,18 @@ ensureSurvivorGame();
       else if (enemy.miniBoss) this.record("mini");
     }
 
-    waveReached(wave) {
+    waveReached(wave: any) {
       if (this.game.activeRunSelection?.mode === "survival") this.record("wave", wave);
     }
 
-    evolution(id) { this.once("evolution", id); }
-    specialization(id) { this.once("specialization", id); }
-    levelReached(classType, level) {
+    evolution(id: any) { this.once("evolution", id); }
+    specialization(id: any) { this.once("specialization", id); }
+    levelReached(classType: any, level: any) {
       if (level === 8) this.once("level8", classType);
       if (level === 15) this.once("level15", classType);
     }
 
-    activityCompleted(activity) {
+    activityCompleted(activity: any) {
       if (activity.kind === "tasks") this.record("activity");
       else if (activity.rules.coins) this.record("danger");
     }
@@ -350,8 +352,8 @@ ensureSurvivorGame();
       this.flush();
     }
 
-    definition(kind, task) {
-      const definition = config.periods[kind].pool.find(({ id }) => task?.id === id);
+    definition(kind: any, task: any) {
+      const definition = config.periods[kind].pool.find(({ id }: any) => task?.id === id);
       return definition && { ...definition, target: task.target ?? definition.legacyTarget ?? definition.target };
     }
 
@@ -362,22 +364,22 @@ ensureSurvivorGame();
         specialization: this.game.player?.specialization?.definition.id ?? null };
     }
 
-    claimed(kind, board, slot) { return Boolean(this.state().receipts[receiptKey(kind, board.start)]?.[slot]); }
+    claimed(kind: any, board: any, slot: any) { return Boolean(this.state().receipts[receiptKey(kind, board.start)]?.[slot]); }
 
-    completed(kind, board, slot) {
+    completed(kind: any, board: any, slot: any) {
       const entry = board.tasks[slot], definition = this.definition(kind, entry);
       return this.claimed(kind, board, slot) || Boolean(definition && progress(entry, definition) >= definition.target);
     }
 
-    canGrant(kind, board, slot) {
+    canGrant(kind: any, board: any, slot: any) {
       if (this.claimed(kind, board, slot)) return false;
       if (slot === config.count) {
-        return board.tasks.length === config.count && board.tasks.every((_, index) => this.completed(kind, board, index));
+        return board.tasks.length === config.count && board.tasks.every((_: any, index: any) => this.completed(kind, board, index));
       }
       return this.completed(kind, board, slot);
     }
 
-    grant(kind, board, slot) {
+    grant(kind: any, board: any, slot: any) {
       if (!this.canGrant(kind, board, slot)) return false;
       const receipt = rewardFor(kind, board.start, slot, this.game.development.state().owned);
       const claims = this.state().receipts[receiptKey(kind, board.start)] ||= Array(config.count + 1).fill(null);
@@ -390,7 +392,7 @@ ensureSurvivorGame();
       return true;
     }
 
-    claim(kind, slot) {
+    claim(kind: any, slot: any) {
       this.rotate();
       this.syncLocalReceipts();
       const board = this.state().periods[kind];
@@ -412,7 +414,7 @@ ensureSurvivorGame();
         const external = JSON.parse(localStorage.getItem(this.game.storageKey) || "null")?.remasterMissions?.receipts;
         if (!external) return;
         const receipts = this.state().receipts;
-        for (const [key, remote] of Object.entries(external)) {
+        for (const [key, remote] of Object.entries(external) as Array<[string, any[]]>) {
           const current = receipts[key] ||= Array(config.count + 1).fill(null);
           for (let slot = 0; slot <= config.count; slot += 1) {
             const selected = mergeReceipt(current[slot], remote[slot]);
@@ -429,7 +431,7 @@ ensureSurvivorGame();
       }
     }
 
-    restoreReceiptItem(receipt) {
+    restoreReceiptItem(receipt: any) {
       const item = receipt?.[1];
       if (!item || !Development.items[item]) return false;
       const state = this.game.development.state();
@@ -440,7 +442,7 @@ ensureSurvivorGame();
     }
 
     restoreItems() {
-      for (const claims of Object.values(this.state().receipts)) {
+      for (const claims of Object.values(this.state().receipts) as any[][]) {
         for (const receipt of claims) {
           if (this.restoreReceiptItem(receipt)) this.dirty = true;
         }
@@ -459,7 +461,7 @@ ensureSurvivorGame();
     updateBadge() {
       this.button.querySelector(".missions-button-copy").textContent = this.en ? "Missions" : "Задания";
       const badge = this.button.querySelector(".mission-badge");
-      const count = this.ready ? kinds.reduce((sum, kind) => {
+      const count = this.ready ? kinds.reduce((sum: any, kind: any) => {
         const board = this.state().periods[kind];
         if (!board) return sum;
         for (let slot = 0; slot <= config.count; slot += 1) if (this.canGrant(kind, board, slot)) sum += 1;
@@ -479,7 +481,7 @@ ensureSurvivorGame();
       if (!this.dialog.open) this.dialog.showModal();
     }
 
-    onClick(event) {
+    onClick(event: any) {
       const button = event.target.closest("button");
       if (!button) return;
       if (button.dataset.close !== undefined) this.dialog.close();
@@ -495,7 +497,7 @@ ensureSurvivorGame();
       }
     }
 
-    formatReward(kind, board, slot) {
+    formatReward(kind: any, board: any, slot: any) {
       const claimed = this.state().receipts[receiptKey(kind, board.start)]?.[slot];
       const [coins, itemId] = claimed || rewardFor(kind, board.start, slot, this.game.development.state().owned);
       const item = Development.items[itemId];
@@ -505,7 +507,7 @@ ensureSurvivorGame();
       return `<span class="mission-coins">+${coins} ${this.en ? "coins" : "монет"}</span>${itemText}`;
     }
 
-    claimButton(kind, board, slot) {
+    claimButton(kind: any, board: any, slot: any) {
       const claimed = this.claimed(kind, board, slot);
       const available = this.canGrant(kind, board, slot);
       return `<button type="button" class="ui-button ui-button-secondary mission-claim" data-claim="${slot}" data-state="${claimed ? "claimed" : available ? "ready" : "pending"}"
@@ -517,20 +519,20 @@ ensureSurvivorGame();
     render() {
       const kind = this.tab, board = this.state().periods[kind];
       if (!board) return;
-      const total = board.tasks.filter((_, index) => this.completed(kind, board, index)).length;
-      const { amount, activityArt } = window.SurvivorGame.RemasterInterface;
+      const total = board.tasks.filter((_: any, index: any) => this.completed(kind, board, index)).length;
+      const { amount, activityArt } = sg.RemasterInterface;
       this.dialog.dataset.period = kind;
       this.dialog.innerHTML = `<header class="mission-header"><div><h2 id="mission-title">${this.en ? "Mission board" : "Доска заданий"}</h2>
         <p>${this.en ? "Refresh in" : "До обновления"} <time class="mission-countdown"></time><br><span class="mission-deadline"></span></p></div>
         <button type="button" class="ui-button" data-close>${this.en ? "Close" : "Закрыть"}</button></header>
-        <nav class="mission-tabs">${kinds.map((id) => `<button type="button" class="ui-button" data-period="${id}" aria-pressed="${id === kind}">
+        <nav class="mission-tabs">${kinds.map((id: any) => `<button type="button" class="ui-button" data-period="${id}" aria-pressed="${id === kind}">
           ${id === "daily" ? (this.en ? "Daily" : "Ежедневные") : (this.en ? "Weekly" : "Еженедельные")}
         </button>`).join("")}</nav>
         <article class="mission-card mission-card--bonus"><img class="mission-emblem" src="${activityArt(kind,"bonus")}" width="64" height="64" alt="">
           <div class="mission-copy"><h3>${this.en ? "Period bonus" : "Награда за все три задания"}</h3>
           <label>${total} / ${config.count}<progress max="${config.count}" value="${total}"></progress></label></div>
           <div class="mission-reward">${this.formatReward(kind, board, config.count)}${this.claimButton(kind, board, config.count)}</div>
-        </article><div class="mission-list">${board.tasks.map((task, slot) => {
+        </article><div class="mission-list">${board.tasks.map((task: any, slot: any) => {
           const definition = this.definition(kind, task);
           if (!definition) return "";
           const current = this.completed(kind, board, slot) ? definition.target : Math.floor(progress(task, definition));
@@ -552,7 +554,7 @@ ensureSurvivorGame();
       const seconds = Math.max(0, Math.ceil((board.start + config.periods[this.tab].duration - this.time().timestamp) / 1000));
       const days = Math.floor(seconds / 86400);
       const time = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
-        .map((part) => String(part).padStart(2, "0")).join(":");
+        .map((part: any) => String(part).padStart(2, "0")).join(":");
       clock.textContent = days ? `${days}${this.en ? "d" : "д"} ${time}` : time;
       const deadline = new Date(board.start + config.periods[this.tab].duration);
       clock.title = deadline.toISOString();
@@ -562,6 +564,6 @@ ensureSurvivorGame();
     }
   }
 
-  window.SurvivorGame.MissionBoard = { MissionBoard, periodStart, merge, earnedCoins, rewardFor, progress, reconcileOwnership };
+  sg.MissionBoard = { MissionBoard, periodStart, merge, earnedCoins, rewardFor, progress, reconcileOwnership };
 })();
 

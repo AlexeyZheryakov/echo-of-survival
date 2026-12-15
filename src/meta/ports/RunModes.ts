@@ -1,17 +1,18 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/RunModes.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import type { SgGraph } from "@meta/ports/portGameTypes";
 
 ensureSurvivorGame();
 
 (() => {
+  const sg = window.SurvivorGame as SgGraph;
   "use strict";
 
-  const config = window.SurvivorGame?.RunModeConfig;
-  const locations = window.SurvivorGame.Locations;
-  const challenges = Object.assign({}, config.challenges, window.SurvivorGame.AchievementsConfig?.challenges);
-  const runArt = (kind, id, fallback = "") => {
-    const path = window.SurvivorGame.RemasterInterface?.runArt(kind, id);
+  const config = sg?.RunModeConfig;
+  const locations = sg.Locations;
+  const challenges = Object.assign({}, config.challenges, sg.AchievementsConfig?.challenges);
+  const runArt = (kind: any, id: any, fallback: any = "") => {
+    const path = sg.RemasterInterface?.runArt(kind, id);
     return path ? `<img class="run-emblem run-emblem--${kind}" src="${path}" alt="" decoding="async">` : fallback;
   };
   if (!config) {
@@ -19,7 +20,6 @@ ensureSurvivorGame();
     return;
   }
 
-  const scriptUrl = "/legacy/core/RunModes.js";
   const style = document.createElement("link");
   style.rel = "stylesheet";
   style.href = new URL("/legacy/core/run-modes.css", location.origin).href;
@@ -39,7 +39,7 @@ ensureSurvivorGame();
     }
   }
 
-  function saveProgress(progress) {
+  function saveProgress(progress: any) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch (error) {
@@ -47,13 +47,14 @@ ensureSurvivorGame();
     }
   }
 
-  const localize = (value, english) => value?.[english ? "en" : "ru"] || value?.ru || "";
-  const modifier = (value, en) => value === 1
+  const localize = (value: any, english: any) => value?.[english ? "en" : "ru"] || value?.ru || "";
+  const modifier = (value: any, en: any) => value === 1
     ? (en ? "Base value" : "Базовое значение")
     : `${value > 1 ? "+" : "−"}${Math.round(Math.abs(value - 1) * 100)}%`;
 
   class RunModeSelector {
-    constructor(game, progress) {
+    [key: string]: any;
+    constructor(game: any, progress: any) {
       this.game = game;
       this.progress = progress;
       this.stage = "mode";
@@ -70,7 +71,7 @@ ensureSurvivorGame();
       this.root.querySelector(".run-selector__close").addEventListener("click", () => this.close());
       this.root.querySelector(".run-selector__backdrop").addEventListener("click", () => this.close());
       this.root.querySelector(".run-selector__back").addEventListener("click", () => {
-        if (window.SurvivorGame.RemasterInterface) {
+        if (sg.RemasterInterface) {
           if (this.stage === "location") { this.stage = "difficulty"; this.render(); }
           else if (this.stage === "difficulty") { this.stage = this.modeId === "challenges" ? "challenge" : "mode"; this.render(); }
           else if (this.stage === "challenge") { this.stage = "mode"; this.render(); }
@@ -91,10 +92,10 @@ ensureSurvivorGame();
           this.close();
         }
       });
-      this.root.addEventListener("keydown", (event) => {
+      this.root.addEventListener("keydown", (event: any) => {
         if (event.key === "Escape") this.close();
-        if (event.key !== "Tab" || !window.SurvivorGame.RemasterInterface) return;
-        const controls = [...this.root.querySelectorAll("button:not(:disabled)")].filter((node) => node.offsetWidth);
+        if (event.key !== "Tab" || !sg.RemasterInterface) return;
+        const controls = [...this.root.querySelectorAll("button:not(:disabled)")].filter((node: any) => node.offsetWidth);
         const first = controls[0], last = controls.at(-1);
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -105,7 +106,7 @@ ensureSurvivorGame();
       return this.game.i18n?.getLanguage?.() === "en";
     }
 
-    open(onConfirm) {
+    open(onConfirm: any) {
       this.onConfirm = onConfirm;
       this.stage = "mode";
       this.root.classList.remove("hidden");
@@ -121,26 +122,26 @@ ensureSurvivorGame();
       this.game.startRunButtonElement?.focus();
     }
 
-    getModeRecords(modeId, difficultyId = null) {
+    getModeRecords(modeId: any, difficultyId: any= null) {
       const byLocation = [this.progress.records, ...Object.values(this.progress.locationRecords || {})];
-      return byLocation.flatMap((records) => {
+      return byLocation.flatMap((records: any) => {
         const modeRecords = records?.[modeId] || {};
         const groups = difficultyId ? [modeRecords[difficultyId]] : Object.values(modeRecords);
-        return groups.flatMap((group) => Object.values(group || {}));
+        return groups.flatMap((group: any) => Object.values(group || {}));
       });
     }
 
-    isUnlocked(modeId, difficultyId) {
+    isUnlocked(modeId: any, difficultyId: any) {
       const difficulty = config.difficulties[difficultyId];
       if (!difficulty || difficulty.order === 0) return true;
       const previousId = config.difficultyOrder[difficulty.order - 1];
       const records = this.getModeRecords(modeId, previousId);
       return config.modes[modeId].unlockRule === "wave20"
-        ? records.some((record) => (record.bestWave || 0) >= 20)
-        : records.some((record) => (record.wins || 0) > 0);
+        ? records.some((record: any) => (record.bestWave || 0) >= 20)
+        : records.some((record: any) => (record.wins || 0) > 0);
     }
 
-    difficultyUnlockText(mode, prior, challenge, en) {
+    difficultyUnlockText(mode: any, prior: any, challenge: any, en: any) {
       const difficulty = localize(prior.title, en);
       if (mode.unlockRule === "wave20") {
         return en
@@ -160,7 +161,7 @@ ensureSurvivorGame();
 
     render() {
       const en = this.isEnglish();
-      const remaster = Boolean(window.SurvivorGame.RemasterInterface);
+      const remaster = Boolean(sg.RemasterInterface);
       const kicker = this.root.querySelector(".run-selector__kicker");
       const title = this.root.querySelector("h2");
       const description = this.root.querySelector(".run-selector__head p");
@@ -202,10 +203,10 @@ ensureSurvivorGame();
         const steps = this.modeId === "challenges" && this.stage !== "mode" ? ["mode", "challenge", "difficulty", "location"] : ["mode", "difficulty", "location"];
         const labels = en ? ["Mode", "Challenge", "Difficulty", "Location"] : ["Режим", "Испытание", "Сложность", "Локация"];
         const names = ["mode", "challenge", "difficulty", "location"];
-        kicker.innerHTML = steps.map((step) => `<span ${step === this.stage ? 'aria-current="step"' : ""}>${labels[names.indexOf(step)]}</span>`).join("");
-        const id = { mode: this.modeId, challenge: this.challengeId, difficulty: this.difficultyId }[this.stage];
+        kicker.innerHTML = steps.map((step: any) => `<span ${step === this.stage ? 'aria-current="step"' : ""}>${labels[names.indexOf(step)]}</span>`).join("");
+        const id = ({ mode: this.modeId, challenge: this.challengeId, difficulty: this.difficultyId } as Record<string, string>)[this.stage];
         const previous = id && this.content.querySelector(`[data-${this.stage}="${id}"]:not(:disabled)`);
-        (previous || [...this.content.querySelectorAll("button:not(:disabled)")].find((node) => node.offsetWidth))?.focus();
+        (previous || [...this.content.querySelectorAll("button:not(:disabled)")].find((node: any) => node.offsetWidth))?.focus();
         requestAnimationFrame(() => {
           const note = this.root.querySelector(".run-selector__save-note");
           const overflow = this.content.scrollHeight > this.content.clientHeight + 4;
@@ -215,33 +216,33 @@ ensureSurvivorGame();
       }
     }
 
-    renderModes(en) {
-      this.content.innerHTML = `<div class="run-mode-grid">${Object.values(config.modes).map((mode) => {
+    renderModes(en: any) {
+      this.content.innerHTML = `<div class="run-mode-grid">${Object.values(config.modes).map((mode: any) => {
         const records = this.getModeRecords(mode.id);
-        const bestWave = Math.max(0, ...records.map((record) => record.bestWave || 0));
-        const wins = records.reduce((sum, record) => sum + (record.wins || 0), 0);
+        const bestWave = Math.max(0, ...records.map((record: any) => record.bestWave || 0));
+        const wins = records.reduce((sum: any, record: any) => sum + (record.wins || 0), 0);
         const objective = this.game.activities && mode.id === "operation"
           ? (en ? "10 waves · 3 objectives · final boss" : "10 волн · 3 задания · финальный босс")
           : localize(mode.objective, en);
-        const bonus = window.SurvivorGame.RemasterInterface && mode.completionBonus
+        const bonus = sg.RemasterInterface && mode.completionBonus
           ? `<small class="remaster-tag">${en ? "Completion bonus" : "Бонус за победу"} +${mode.completionBonus}</small>` : "";
-        const showDescription = !window.SurvivorGame.RemasterInterface || mode.id !== "operation";
+        const showDescription = !sg.RemasterInterface || mode.id !== "operation";
         const art = runArt("mode", mode.id, `<span class="run-mode-card__icon">${mode.icon}</span>`);
         return `<button class="run-mode-card run-mode-card--${mode.id}" type="button" data-mode="${mode.id}">${art}<span class="run-mode-card__copy"><strong>${localize(mode.title, en)}</strong>${showDescription ? `<span>${localize(mode.description, en)}</span>` : ""}<em>${objective}</em>${bonus}</span><span class="run-mode-card__record">${en ? "Best" : "Рекорд"}: ${bestWave ? `${en ? "wave" : "волна"} ${bestWave}` : "—"}${wins ? ` · ${en ? "wins" : "побед"}: ${wins}` : ""}</span></button>`;
-      }).join("")}</div><div class="run-challenge-picker hidden"><h3>${en ? "Choose a challenge" : "Выберите испытание"}</h3><div class="run-challenge-grid">${Object.values(challenges).map((challenge) => {
+      }).join("")}</div><div class="run-challenge-picker hidden"><h3>${en ? "Choose a challenge" : "Выберите испытание"}</h3><div class="run-challenge-grid">${Object.values(challenges).map((challenge: any) => {
         const locked = challenge.gate && !this.game.archive?.challengeUnlocked(challenge.id);
         const note = locked ? this.game.archive?.gateLabel(challenge.id,en)
           : `+${Math.round((challenge.rewardMultiplier - 1) * 100)}% ${en ? "run coins and objective XP" : "к монетам за забег и опыту за задания"}`;
         const gateImage = locked && this.game.archive?.gateImage(challenge.id);
-        const badge = locked && window.SurvivorGame.RemasterInterface ? '<i class="remaster-lock" aria-hidden="true"></i>' : "";
+        const badge = locked && sg.RemasterInterface ? '<i class="remaster-lock" aria-hidden="true"></i>' : "";
         const emblem = gateImage ? `<img src="${gateImage}" width="32" height="32" alt="" loading="lazy">` : "";
         const art = runArt("trial", challenge.id, `<span>${challenge.icon}</span>`);
         return `<button class="run-challenge-card" type="button" data-challenge="${challenge.id}" ${locked ? "disabled" : ""}>${art}<strong>${localize(challenge.title, en)}</strong><small>${localize(challenge.description, en)}</small><em${gateImage ? ' class="archive-gate"' : ""}>${badge}${emblem}${note || ""}</em></button>`;
       }).join("")}</div></div>`;
-      this.content.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => {
+      this.content.querySelectorAll("[data-mode]").forEach((button: any) => button.addEventListener("click", () => {
         this.modeId = button.dataset.mode;
         if (this.modeId === "challenges") {
-          if (window.SurvivorGame.RemasterInterface) { this.stage = "challenge"; this.render(); return; }
+          if (sg.RemasterInterface) { this.stage = "challenge"; this.render(); return; }
           this.content.querySelector(".run-mode-grid").classList.add("hidden");
           this.content.querySelector(".run-challenge-picker").classList.remove("hidden");
           this.root.querySelector(".run-selector__head h2").textContent = en ? "Choose a challenge" : "Выберите испытание";
@@ -251,29 +252,29 @@ ensureSurvivorGame();
           this.render();
         }
       }));
-      this.content.querySelectorAll("[data-challenge]:not([disabled])").forEach((button) => button.addEventListener("click", () => {
+      this.content.querySelectorAll("[data-challenge]:not([disabled])").forEach((button: any) => button.addEventListener("click", () => {
         this.challengeId = button.dataset.challenge;
         this.stage = "difficulty";
         this.render();
       }));
     }
 
-    renderDifficulties(en) {
+    renderDifficulties(en: any) {
       const mode = config.modes[this.modeId];
       const challenge = this.modeId === "challenges" ? challenges[this.challengeId] : null;
-      this.content.innerHTML = `${challenge ? `<div class="run-selected-challenge">${runArt("trial", challenge.id, `<span>${challenge.icon}</span>`)}<div><strong>${localize(challenge.title, en)}</strong><small>${localize(challenge.description, en)}</small></div></div>` : ""}<div class="run-difficulty-grid">${config.difficultyOrder.map((id) => {
+      this.content.innerHTML = `${challenge ? `<div class="run-selected-challenge">${runArt("trial", challenge.id, `<span>${challenge.icon}</span>`)}<div><strong>${localize(challenge.title, en)}</strong><small>${localize(challenge.description, en)}</small></div></div>` : ""}<div class="run-difficulty-grid">${config.difficultyOrder.map((id: any) => {
         const difficulty = config.difficulties[id];
         const unlocked = this.isUnlocked(mode.id, id);
         const recordKey = challenge?.id || "standard";
         const tables = [this.progress.records, ...Object.values(this.progress.locationRecords || {})];
-        const record = tables.map((table) => table?.[mode.id]?.[id]?.[recordKey]).filter(Boolean)
-          .reduce((best, entry) => ({
+        const record = tables.map((table: any) => table?.[mode.id]?.[id]?.[recordKey]).filter(Boolean)
+          .reduce((best: any, entry: any) => ({
             bestWave: Math.max(best?.bestWave || 0, entry.bestWave || 0),
             wins: (best?.wins || 0) + (entry.wins || 0),
           }), null);
         const prior = difficulty.order ? config.difficulties[config.difficultyOrder[difficulty.order - 1]] : null;
         const unlock = !unlocked ? this.difficultyUnlockText(mode, prior, challenge, en) : "";
-        const lock = window.SurvivorGame.RemasterInterface ? '<i class="remaster-lock" aria-hidden="true"></i>' : "🔒 ";
+        const lock = sg.RemasterInterface ? '<i class="remaster-lock" aria-hidden="true"></i>' : "🔒 ";
         const title = `<strong>${localize(difficulty.title, en)}</strong>`;
         const tier = difficulty.order + 1;
         const art = runArt("difficulty", id);
@@ -282,7 +283,7 @@ ensureSurvivorGame();
           : `<span class="run-difficulty-card__tier">${tier}</span>${title}`;
         return `<button class="run-difficulty-card ${unlocked ? "" : "is-locked"}" type="button" data-difficulty="${id}" ${unlocked ? "" : "disabled"}>${heading}<div class="run-difficulty-stats"><span>${en ? "Enemy health" : "Здоровье противников"}<b>${modifier(difficulty.enemyHealth, en)}</b></span><span>${en ? "Enemy damage" : "Урон противников"}<b>${modifier(difficulty.enemyDamage, en)}</b></span><span>${en ? "Enemy count" : "Количество противников"}<b>${modifier(difficulty.enemyCount, en)}</b></span><span>${en ? "Enemy movement speed" : "Скорость передвижения противников"}<b>${modifier(difficulty.enemySpeed, en)}</b></span><span class="is-reward">${en ? "Run coins" : "Монеты за забег"}<b>${modifier(difficulty.rewards, en)}</b></span><span class="is-reward">${en ? "Objective XP" : "Опыт за задания"}<b>${modifier(difficulty.rewards, en)}</b></span></div><em>${unlocked ? (record ? `${en ? "Best wave" : "Лучшая волна"}: ${record.bestWave || 0}${record.wins ? ` · ${en ? "wins" : "побед"}: ${record.wins}` : ""}` : (en ? "No record yet" : "Рекорд ещё не установлен")) : lock + unlock}</em></button>`;
       }).join("")}</div>`;
-      this.content.querySelectorAll("[data-difficulty]:not([disabled])").forEach((button) => button.addEventListener("click", () => {
+      this.content.querySelectorAll("[data-difficulty]:not([disabled])").forEach((button: any) => button.addEventListener("click", () => {
         this.difficultyId = button.dataset.difficulty;
         this.stage = "location";
         this.render();
@@ -290,9 +291,9 @@ ensureSurvivorGame();
       }));
     }
 
-    renderLocations(en) {
+    renderLocations(en: any) {
       const variant = this.modeId === "challenges" ? this.challengeId : "standard";
-      this.content.innerHTML = `<div class="run-location-grid">${locations.locations.map((location, index) => {
+      this.content.innerHTML = `<div class="run-location-grid">${locations.locations.map((location: any, index: any) => {
         const unlocked = locations.isUnlocked(this.progress, location.id);
         const records = index === 0 ? this.progress.records : this.progress.locationRecords?.[location.id];
         const record = records?.[this.modeId]?.[this.difficultyId]?.[variant];
@@ -306,19 +307,19 @@ ensureSurvivorGame();
             ? `At ${previous}, complete 3 Operation objectives, survive 10 waves, and defeat ${previousBoss}.`
             : `На карте «${previous}» в режиме «Операция» выполните 3 задания, переживите 10 волн и победите босса «${previousBoss}».`);
         return `<button type="button" class="run-location-card run-location-card--${location.id}" style="--location-accent:${location.color}" data-location="${location.id}" ${unlocked ? "" : "disabled"}>
-          ${window.SurvivorGame.RemasterInterface
+          ${sg.RemasterInterface
             ? `<img class="run-location-card__preview" src="./assets/ui/locations/${location.id}.webp" width="960" height="480" alt="">`
             : '<span class="run-location-card__preview" aria-hidden="true"></span>'}
           <strong>${localize(location.name, en)}</strong><span>${localize(location.description, en)}</span>
-          <small>${en ? "Boss" : "Босс"}: ${localize(location.bossName, en)}</small><em>${!unlocked && window.SurvivorGame.RemasterInterface ? '<i class="remaster-lock" aria-hidden="true"></i>' : ""}${status}</em>
+          <small>${en ? "Boss" : "Босс"}: ${localize(location.bossName, en)}</small><em>${!unlocked && sg.RemasterInterface ? '<i class="remaster-lock" aria-hidden="true"></i>' : ""}${status}</em>
         </button>`;
       }).join("")}</div>`;
-      this.content.querySelectorAll("[data-location]:not([disabled])").forEach((button) => {
+      this.content.querySelectorAll("[data-location]:not([disabled])").forEach((button: any) => {
         button.addEventListener("click", () => this.confirm(button.dataset.location));
       });
     }
 
-    confirm(locationId) {
+    confirm(locationId: any) {
       if (!locations.isUnlocked(this.progress, locationId) || !this.isUnlocked(this.modeId, this.difficultyId)) return;
       if (this.modeId === "challenges" && challenges[this.challengeId]?.gate && !this.game.archive?.challengeUnlocked(this.challengeId)) return;
       const selection = { mode: this.modeId, difficulty: this.difficultyId, challenge: this.modeId === "challenges" ? this.challengeId : null, location: locationId };
@@ -332,7 +333,7 @@ ensureSurvivorGame();
     }
   }
 
-  function install(game) {
+  function install(game: any) {
     if (game._runModesInstalled) return;
     game._runModesInstalled = true;
     const progress = loadProgress();
@@ -350,15 +351,15 @@ ensureSurvivorGame();
       saveProgress(progress);
     }
     const selector = new RunModeSelector(game, progress);
-    const remaster = Boolean(window.SurvivorGame.RemasterInterface);
+    const remaster = Boolean(sg.RemasterInterface);
     game.runModeSelector = selector;
     game.runModeProgress = progress;
-    game.arena = new window.SurvivorGame.Arena(game);
+    game.arena = new sg.Arena(game);
 
     const originalUserStart = game.startRunFromUserAction.bind(game);
-    game.startRunFromUserAction = (options = {}) => {
+    game.startRunFromUserAction = (options: any = {}) => {
       if (game._runSelectionConfirmed) return originalUserStart(options);
-      selector.open((selection) => {
+      selector.open((selection: any) => {
         game.pendingRunSelection = selection;
         game._runSelectionConfirmed = true;
         originalUserStart(options);
@@ -366,7 +367,7 @@ ensureSurvivorGame();
     };
 
     const originalStartRun = game.startRun.bind(game);
-    game.startRun = (...args) => {
+    game.startRun = (...args: any[]) => {
       const selected = game.pendingRunSelection || progress.lastSelection || { mode: "survival", difficulty: "normal", challenge: null };
       game.activeRunSelection = { ...selected };
       if (selected.mode === "challenges" && challenges[selected.challenge]?.gate && !game.archive?.challengeUnlocked(selected.challenge)) {
@@ -405,14 +406,14 @@ ensureSurvivorGame();
 
     if (typeof waveSystem.isBossWaveNumber === "function") {
       const originalIsBossWave = waveSystem.isBossWaveNumber.bind(waveSystem);
-      waveSystem.isBossWaveNumber = (waveNumber) => {
+      waveSystem.isBossWaveNumber = (waveNumber: any) => {
         const mode = config.modes[game.activeRunSelection?.mode || "survival"];
         return mode?.maxWaves ? waveNumber === mode.maxWaves : originalIsBossWave(waveNumber);
       };
     }
 
     const originalScaleEnemy = waveSystem.scaleEnemyConfig.bind(waveSystem);
-    waveSystem.scaleEnemyConfig = (enemyConfig, waveConfig, isBoss = false) => {
+    waveSystem.scaleEnemyConfig = (enemyConfig: any, waveConfig: any, isBoss: any = false) => {
       const scaled = originalScaleEnemy(enemyConfig, waveConfig, isBoss);
       const difficulty = config.difficulties[game.activeRunSelection?.difficulty || "normal"] || config.difficulties.normal;
       const challenge = challenges[game.activeRunSelection?.challenge] || {};
@@ -423,7 +424,7 @@ ensureSurvivorGame();
     };
 
     const originalSpawnPack = waveSystem.spawnWavePack.bind(waveSystem);
-    waveSystem.spawnWavePack = (activeGame, waveConfig) => {
+    waveSystem.spawnWavePack = (activeGame: any, waveConfig: any) => {
       const difficulty = config.difficulties[game.activeRunSelection?.difficulty || "normal"] || config.difficulties.normal;
       const challenge = challenges[game.activeRunSelection?.challenge] || {};
       const multiplier = difficulty.enemyCount * (challenge.enemyCount || 1);
@@ -434,7 +435,7 @@ ensureSurvivorGame();
       game.getRunHealthFactor = () => challenges[game.activeRunSelection?.challenge]?.maxHealth ?? 1;
     } else {
       const originalUpdate = game.update.bind(game);
-      game.update = (deltaTime) => {
+      game.update = (deltaTime: any) => {
         const challenge = challenges[game.activeRunSelection?.challenge];
         if (challenge?.maxHealth && game.player && !game.isInStartScreen) {
           if (!game._limitedHealthCap && game.player.classType) {
@@ -450,7 +451,7 @@ ensureSurvivorGame();
     }
 
     const originalWaveBreak = game.handleWaveBreakStart.bind(game);
-    game.handleWaveBreakStart = (waveNumber) => {
+    game.handleWaveBreakStart = (waveNumber: any) => {
       const result = originalWaveBreak(waveNumber);
       const mode = config.modes[game.activeRunSelection?.mode || "survival"];
       if (!mode?.maxWaves || waveNumber < mode.maxWaves || game._runFinalized) return result;
@@ -466,7 +467,7 @@ ensureSurvivorGame();
     };
 
     const originalFinish = game.finishRun.bind(game);
-    game.finishRun = (...args) => {
+    game.finishRun = (...args: any[]) => {
       if (game._runFinalized) return;
       game.runReports?.syncLocalHistory();
       if (game.runReports?.alreadyFinished()) return;
@@ -525,7 +526,7 @@ ensureSurvivorGame();
 
     const originalSummary = game.renderRunSummary?.bind(game);
     if (originalSummary) {
-      game.renderRunSummary = (...args) => {
+      game.renderRunSummary = (...args: any[]) => {
         const result = originalSummary(...args);
         const selection = game.activeRunSelection;
         if (!selection || !game.runSummaryElement || game.runReports?.current) return result;
@@ -537,7 +538,7 @@ ensureSurvivorGame();
         const row = document.createElement("div");
         row.className = "summary-item run-summary-item--mode";
         const modeTitle = localize(mode.title, en), difficultyTitle = localize(difficulty.title, en);
-        const remaster = Boolean(window.SurvivorGame.RemasterInterface);
+        const remaster = Boolean(sg.RemasterInterface);
         const context = remaster
           ? `<span class="run-summary-context">${runArt("mode", mode.id)}${modeTitle}</span><span class="run-summary-context">${runArt("difficulty", difficulty.id)}${difficultyTitle}</span>`
           : `${modeTitle} · ${difficultyTitle}`;
@@ -550,13 +551,14 @@ ensureSurvivorGame();
 
   let attempts = 0;
   const timer = window.setInterval(() => {
-    if (window.game?.spawnSystem && typeof window.game.startRunFromUserAction === "function") {
+    const legacyGame = (window as Window & { game?: any }).game;
+    if (legacyGame?.spawnSystem && typeof legacyGame.startRunFromUserAction === "function") {
       window.clearInterval(timer);
-      install(window.game);
+      install(legacyGame);
     } else if (++attempts > 300) {
       window.clearInterval(timer);
       console.error("Run mode integration timed out.");
     }
   }, 50);
-  window.SurvivorGame.RunModes = { patched: true };
+  sg.RunModes = { patched: true };
 })();
