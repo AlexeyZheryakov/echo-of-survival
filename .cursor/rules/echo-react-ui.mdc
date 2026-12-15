@@ -1,0 +1,13 @@
+---
+description: React UI layer conventions for Echo of Survival
+globs: src/ui/**/*
+alwaysApply: false
+---
+
+# src/ui
+
+- Только React UI: экраны, виджеты, стили.
+- Движок — через GameSession / bridge API, не импортировать combat systems / entity arrays.
+- Не запускать симуляцию через React (`requestAnimationFrame` для боя — в `src/game`).
+- Storage и SDK — через `src/meta` / `src/platform`, не напрямую.
+- Следуй `src/ui/AGENTS.md`.

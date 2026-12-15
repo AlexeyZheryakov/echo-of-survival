@@ -1,0 +1,13 @@
+---
+description: TypeScript standards for Echo of Survival
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# TypeScript
+
+- Strict mode; не ослаблять `strict` ради удобства.
+- Предпочитать явные типы на публичных API модулей (`GameSession`, platform facades).
+- Новый код — ESM import/export, не `window.SurvivorGame`.
+- Конфиги баланса — typed data в `src/shared` / рядом с meta.
+- Не добавлять `any` без краткого комментария почему.

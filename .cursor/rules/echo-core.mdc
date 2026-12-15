@@ -1,0 +1,15 @@
+---
+description: Core Echo of Survival agent rules — layers, language, migration safety
+alwaysApply: true
+---
+
+# Echo core
+
+- Читай корневой `AGENTS.md` и при работе в слое — `src/<layer>/AGENTS.md`.
+- Ответы CTO — по-русски; код/идентификаторы — как в проекте.
+- Целевой стек: Vite + React + TS (UI), чистый TS + canvas (engine). Миграция strangler.
+- Зависимости слоёв только вниз: app/ui/game/meta/platform/shared — см. `docs/ARCHITECTURE.md`.
+- Commit / push / deploy — только по явной команде CTO.
+- Не менять save keys, cloud merge, ads, Yandex SDK без явной задачи.
+- Не big-bang rewrite `game.js` / `classic/game.js`.
+- Игровые задачи: skills в `.cursor/skills/` (`game-studio-*`, `echo-migration`).

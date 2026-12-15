@@ -1,0 +1,13 @@
+---
+description: Canvas game engine conventions — no React in hot path
+globs: src/game/**/*
+alwaysApply: false
+---
+
+# src/game
+
+- Чистый TypeScript + canvas. Запрещены импорты React / `src/ui`.
+- Одна система — один модуль; без раздувания god-object.
+- Нет DOM query в hot path.
+- Баланс и прогрессия — данные/`src/meta`/`src/shared`, не magic numbers в тике без нужды.
+- Следуй `src/game/AGENTS.md` и skill `game-studio-gameplay-dev`.
