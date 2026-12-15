@@ -1,0 +1,93 @@
+:root {
+      --layer-world: 1;
+      --layer-ui: 2;
+      --layer-panels: 3;
+      --layer-controls: 4;
+      --layer-warning: 5;
+      --layer-alerts: 6;
+      --layer-toast: 7;
+      --layer-object-menu: 8;
+      --layer-start-menu: 9;
+      --layer-crisis: 10;
+      --layer-tutorial: 11;
+      --layer-modal: 12;
+      --layer-story: 18;
+      --layer-artifact: 22;
+      --layer-loading: 999;
+    }
+
+/* Convoy ammunition raid */
+#ui-root .hud.top { display: none; }
+#ui-root .ammo-reserve-panel { position:absolute; z-index:var(--layer-controls); display:grid; grid-template-columns:39px minmax(0,1fr) 61px; grid-template-rows:17px 4px; align-content:center; align-items:center; column-gap:2px; width:180px; height:32px; min-width:0; min-height:0; padding:3px 5px; overflow:hidden; border:1px solid rgba(255,207,134,.34); border-radius:5px; background:rgba(17,20,19,.92); box-shadow:0 8px 22px rgba(0,0,0,.36); pointer-events:auto; }
+#ui-root .ammo-reserve-panel[hidden] { display:none !important; }
+#ui-root .ammo-reserve-panel::before, #ui-root .ammo-reserve-panel::after { display:none; }
+.ammo-reserve-title { color:#d9b77f; font:900 7.5px Arial; letter-spacing:0; line-height:1; }
+#ammoReserveText { justify-self:end; min-width:0; color:#ffe2a3; font:900 9.5px Arial; white-space:nowrap; }
+.ammo-reserve-meter { grid-column:1 / 3; position:relative; height:3px; overflow:hidden; border:1px solid #4d3828; background:#140f0c; }
+.ammo-reserve-meter i { display:block; width:0; height:100%; background:linear-gradient(90deg,#9e442d,#e18a3e 62%,#ffd176); box-shadow:0 0 8px #f29d42aa; transition:width .2s ease; }
+#ui-root .ammo-reserve-panel button { grid-column:3; grid-row:1 / 3; align-self:center; min-width:0; min-height:24px; width:61px; height:24px; padding:1px 2px; border:1px solid #9a7040; border-radius:4px; background:linear-gradient(#5a3821,#2d2017); color:#ffd496; font:900 7px Arial; letter-spacing:0; white-space:nowrap; box-shadow:none; }
+#ui-root .ammo-reserve-panel.low { border-color:#bb5338; box-shadow:0 0 10px #b6362633,0 8px 22px rgba(0,0,0,.36); }
+#ui-root .ammo-reserve-panel.low #ammoReserveText { color:#ff9d70; }
+#ui-root .ammo-reserve-panel.low .ammo-reserve-meter i { background:linear-gradient(90deg,#72251f,#df4e35,#ff9a61); }
+.raid-active #ui-root > :not(.raid-hud):not(.raid-modal):not(.sprite-calibrator) { display: none !important; }
+.raid-hud { position: absolute; inset: 0; z-index: 8; pointer-events: none; color: #f4e4c3; font-family: Arial, sans-serif; }
+.raid-hud[hidden] { display: none; }
+.raid-hud-row { position: absolute; top: 12px; left: 12px; right: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.raid-hud-row > div { min-width:0; padding: 9px 12px; overflow:hidden; border: 1px solid rgba(206,151,79,.72); background: rgba(16,13,11,.86); box-shadow: 0 4px 16px #0008; }
+.raid-hud small { display: block; overflow:hidden; color: #be9b6c; font: 800 clamp(8px,1vw,11px) Arial; letter-spacing: .12em; white-space:nowrap; text-overflow:ellipsis; }
+.raid-hud strong { display: block; margin-top: 3px; overflow:hidden; font: 900 clamp(14px,1.75vw,20px) Arial; white-space:nowrap; text-overflow:ellipsis; }
+.raid-hud-row i { display: block; height: 6px; margin-top: 5px; overflow: hidden; background: #241a15; }
+.raid-hud-row i b { display: block; width: 100%; height: 100%; background: linear-gradient(90deg,#a73d2d,#e39448); }
+.raid-phase-card > i b { background:linear-gradient(90deg,#a75a2e,#ffd071); }
+#raidMessage { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); margin: 0; padding: 9px 18px; background: #130f0dcc; border: 1px solid #72583a; font-weight: 800; }
+#raidManeuverBtn { pointer-events: auto; position: absolute; right: 22px; bottom: 20px; min-width: 260px; padding: 14px 18px; border: 1px solid #e08444; background: linear-gradient(#7c3724,#4c2118); color: #fff0cf; font: 900 14px Arial; letter-spacing: .05em; }
+#raidManeuverBtn:disabled { opacity: .45; filter: grayscale(.7); }
+#raidAbductionTestBtn { pointer-events:auto; position:absolute; left:22px; bottom:20px; min-width:260px; padding:12px 16px; border:1px dashed #df8d4c; background:rgba(72,31,22,.9); color:#f4d6a5; font:900 12px Arial; letter-spacing:.05em; }
+#raidAbductionTestBtn:disabled { opacity:.42; filter:grayscale(.75); }
+.sprite-calibrator { position:absolute; z-index:120; inset:0; display:grid; place-items:center; padding:18px; background:rgba(2,4,4,.95); pointer-events:auto; color:#f2dfc4; font-family:Arial,sans-serif; }
+.sprite-calibrator[hidden] { display:none !important; }
+.sprite-calibrator-window { display:grid; width:min(1180px,100%); max-height:100%; grid-template-rows:auto auto minmax(0,1fr) auto; overflow:hidden; border:1px solid rgba(232,156,74,.72); background:#0b0f0f; box-shadow:0 35px 130px #000; }
+.sprite-calibrator-window > header { display:flex; padding:12px 14px; justify-content:space-between; align-items:center; border-bottom:1px solid #6a4b2b; background:linear-gradient(90deg,#17120d,#0b0f0f); }
+.sprite-calibrator-window > header small { display:block; margin-bottom:3px; color:#e89c4a; font-size:9px; font-weight:900; letter-spacing:.16em; }
+.sprite-calibrator-window > header strong { font-size:20px; letter-spacing:.06em; }
+.sprite-calibrator button,.sprite-calibrator select { min-height:38px; padding:7px 11px; border:1px solid rgba(232,156,74,.42); background:#141918; color:#f2dfc4; font-size:10px; font-weight:900; cursor:pointer; }
+.sprite-calibrator button:hover { border-color:#f0ad5b; background:#251b11; }
+.sprite-calibrator button:disabled { opacity:.38; cursor:not-allowed; filter:grayscale(1); }
+.sprite-calibrator button.is-active { border-color:#ffb45e; color:#ffd49b; background:#3a2114; box-shadow:inset 0 0 0 1px rgba(255,180,94,.25); }
+.sprite-calibrator-toolbar { display:grid; grid-template-columns:120px 150px minmax(210px,1fr) 150px; gap:8px; padding:9px 12px; border-bottom:1px solid #6a4b2b; }
+.sprite-calibrator-toolbar select { font-size:12px; }
+.sprite-calibrator-workspace { display:grid; min-height:0; grid-template-columns:minmax(0,1fr) 240px; }
+.sprite-calibrator-workspace > canvas { display:block; width:100%; height:100%; min-height:360px; background:#182020; cursor:crosshair; touch-action:none; }
+.sprite-calibrator-workspace > aside { display:flex; padding:16px; flex-direction:column; gap:9px; border-left:1px solid #6a4b2b; background:#0d1111; }
+.sprite-calibrator-workspace > aside > strong { color:#ffc273; font:900 13px/1.3 monospace; }
+.sprite-calibrator-workspace > aside > p { margin:0 0 4px; color:#bdb3a4; font-size:11px; line-height:1.45; }
+.sprite-calibrator-workspace > aside > small { margin-top:auto; color:#8e897f; font:700 10px/1.55 monospace; }
+.sprite-calibrator-size { display:grid; grid-template-columns:1fr auto; gap:6px; color:#d8c9b4; font:900 10px Arial; }
+.sprite-calibrator-size input { grid-column:1/3; width:100%; accent-color:#e89c4a; }
+.sprite-calibrator-size-buttons { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.sprite-calibrator-window > footer { display:grid; grid-template-columns:minmax(0,1fr) 210px; gap:10px; padding:10px 12px; border-top:1px solid #6a4b2b; }
+.sprite-calibrator-window > footer textarea { min-height:86px; resize:none; border:1px solid rgba(238,194,116,.2); background:#050707; color:#b9c8bd; font:10px/1.35 monospace; user-select:text; }
+.sprite-calibrator-window > footer > div { display:grid; gap:7px; }
+.raid-modal { z-index: 16; }
+.raid-modal .dialog { max-width: 620px; border-color: #9d6940; background: linear-gradient(145deg,#201813,#0d0c0b); }
+.raid-modal .danger { color: #eab071; }
+@media (max-width: 760px) {
+  .sprite-calibrator { padding:5px; }
+  .sprite-calibrator-workspace { grid-template-columns:minmax(0,1fr) 190px; }
+  .sprite-calibrator-workspace > canvas { min-height:260px; }
+  .sprite-calibrator-window > footer { display:none; }
+  .raid-hud-row { grid-template-columns: repeat(2,1fr); }
+  .raid-hud-row > div { padding: 5px 8px; }
+  .raid-hud strong { font-size: 15px; }
+  #raidManeuverBtn { right: 10px; bottom: 10px; min-width: 210px; padding: 11px; font-size: 12px; }
+  #raidAbductionTestBtn { left:10px; bottom:10px; min-width:190px; padding:10px; font-size:10px; }
+}
+    * { box-sizing: border-box; }
+    html, body { width: 100vw; height: 100vh; min-width: 0; min-height: 0; margin: 0; overflow: hidden; background: #070807; color: #f2eadc; font-family: Arial, sans-serif; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; -webkit-touch-callout: none; touch-action: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    canvas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    body { position: relative; }
+    body.app-loading #game-stage, body.app-loading #game-stage * { pointer-events: none !important; }
+    body.app-loading:not(.app-localized) .loading-card h1,
+    body.app-loading:not(.app-localized) .loading-card p,
+    body.app-loading:not(.app-localized) [data-i18n] { visibility: hidden; }

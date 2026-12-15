@@ -1,0 +1,12 @@
+id;price;title_en;description_en;title_ru;description_ru
+vip_status;299;VIP STATUS;All ad rewards are granted instantly forever, without watching ads;VIP СТАТУС;Все рекламные награды навсегда выдаются сразу без просмотра
+legendary_arsenal;199;ARSENAL;Unlocks all legendary weapons forever;АРСЕНАЛ;Разблокирует всё легендарное оружие навсегда
+modules_50;49;MODULES ×50;50 modules for base upgrades;МОДУЛИ ×50;50 модулей для прокачки базы
+modules_max;299;MODULES MAX;All modules to level 10;МОДУЛИ MAX;Все модули до 10 уровня
+revive_pack;49;REVIVE ×1;Revive after defeat without ads;РЕВИВ ×1;Возрождение после поражения без рекламы
+run_fanfire;99;FAN FIRE;Per run: all fighters fire fan shots;ВЕЕРНЫЙ ОГОНЬ;На 1 забег: все бойцы стреляют веером
+run_acid;99;ACID ROUNDS;Per run: +30% dmg + slow enemies;КИСЛОТНЫЕ ПАТРОНЫ;На 1 забег: +30% урона и замедление врагов
+run_double_money;49;×2 MONEY;Per run: x2 money from kills/waves;×2 МОНЕТ;На 1 забег: ×2 денег с убийств и волн
+run_turret_overload;39;OVERLOAD;Per run: turrets never overheat;ПЕРЕГРУЗКА;На 1 забег: турели не перегреваются
+start_day10;149;START AT DAY 10;Skip 9 days. Permanent;СТАРТ С 10-ГО ДНЯ;Пропуск 9 дней. Постоянно
+start_day20;199;START AT DAY 20;Skip 19 days. Permanent;СТАРТ С 20-ГО ДНЯ;Пропуск 19 дней. Постоянно

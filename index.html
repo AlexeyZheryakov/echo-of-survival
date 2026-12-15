@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Postapoc Defense</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="game.css" />
+  <link rel="stylesheet" href="ui.css" />
+</head>
+<body class="app-loading" oncontextmenu="return false" ondragstart="return false" onselectstart="return false">
+  <div id="game-viewport">
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-card">
+      <h1 data-i18n="app.title">Оборона пустоши</h1>
+      <p data-i18n="loading.text">Загрузка...</p>
+      <div class="loading-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="game-stage">
+  <canvas id="game"></canvas>
+  <div id="ui-root">
+  <div class="hud top">
+    <div class="panel"><span data-i18n="tabs.base">БАЗА</span> <span id="hpText"></span><div class="bar"><i id="hpBar"></i></div></div>
+    <div class="panel"><span data-i18n="stats.wave">ВОЛНА</span> <span id="waveText"></span>/10 <small id="waveProg"></small></div>
+    <div class="panel"><span data-i18n="resources.money">ДЕНЬГИ</span> <span id="scrapText"></span></div>
+    <div class="panel"><span data-i18n="menu.best">РЕКОРД</span> <span id="bestText"></span></div>
+  </div>
+  <div class="action-panel" id="actionPanel"></div>
+  <div class="quick-consumables" id="quickConsumables">
+    <button id="quickGrenadeBtn"><i>1</i><b data-i18n="store.grenade">Граната</b><small>x0</small><span class="cooldown">0с</span></button>
+    <button id="quickCassetteBtn"><i>2</i><b data-i18n="store.cassette">Кассетная граната</b><small>x0</small><span class="cooldown">0с</span></button>
+    <button id="quickAirstrikeBtn"><i>3</i><b data-i18n="store.airstrike">Авиаудар</b><small>x0</small><span class="cooldown">30</span></button>
+    <button id="quickDecoyBtn"><i>4</i><b data-i18n="store.decoy">Приманка</b><small>x0</small><span class="cooldown">0с</span></button>
+    <button id="quickRepairBaseBtn"><i>5</i><b data-i18n="tabs.base">БАЗА</b><small data-i18n="common.repair">Ремонт</small><span class="cooldown">0с</span></button>
+    <button id="quickRepairWireBtn"><i>6</i><b data-i18n="base.wire">Колючка</b><small data-i18n="common.repair">Ремонт</small><span class="cooldown">0с</span></button>
+  </div>
+  <div class="bonus-combat-timer" id="bonusCombatTimer" hidden>
+    <small data-i18n="bonus.hud_label">БОНУСЫ РУЛЕТКИ</small>
+    <strong id="bonusCombatTime">15:00</strong>
+    <span id="bonusCombatCount"></span>
+  </div>
+  <button id="supplyReadyBtn" class="supply-ready-button" data-i18n="base.supply_ready">СНАБЖЕНИЕ ГОТОВО</button>
+  <div id="toast" class="toast"></div>
+  <button id="speedBtn" class="speed-button">x1</button>
+  <button id="commandBtn" class="command-button" data-i18n="tabs.orders">ПРИКАЗЫ</button>
+  <div class="panel ammo-reserve-panel" id="ammoReservePanel">
+    <span class="ammo-reserve-title" data-i18n="raid.ammo">ПАТРОНЫ</span>
+    <strong id="ammoReserveText">0 / 0</strong>
+    <div class="ammo-reserve-meter"><i id="ammoReserveBar"></i></div>
+    <button id="buyAmmoBtn" type="button" data-i18n="ammo.buy">КУПИТЬ</button>
+  </div>
+  <div class="tutorial-layer" id="tutorialLayer">
+    <div class="tutorial-dim"></div>
+    <div class="tutorial-hole" id="tutorialHole"></div>
+    <div class="tutorial-arrow" id="tutorialArrow"></div>
+    <div class="tutorial-tip" id="tutorialTip"></div>
+  </div>
+  <div class="hud bottom">
+    <button data-tab="defense" class="active"><span data-i18n="tabs.defense">ОБОРОНА</span><small id="unitSummary">0</small></button>
+    <button data-tab="base"><span data-i18n="tabs.base">БАЗА</span><small id="baseSummary">HP</small></button>
+    <button data-tab="store"><span data-i18n="tabs.store">СКЛАД</span><small id="storeSummary">0</small></button>
+    <button id="pauseBtn"><span data-i18n="common.pause">ПАУЗА</span><small>Space</small></button>
+    <button id="finishRunBtn" data-i18n="menu.finish_run">ЗАВЕРШИТЬ ЗАБЕГ</button>
+  </div>
+  <div class="banner" id="banner"></div>
+  <section id="raidHud" class="raid-hud" hidden>
+    <div class="raid-hud-row">
+      <div class="raid-phase-card"><small id="raidPhaseLabel" data-i18n="raid.road">В ПУТИ</small><strong id="raidTimerText">00:30</strong><i><b id="raidSearchBar"></b></i></div>
+      <div><small data-i18n="raid.vehicle">МАШИНА</small><strong id="raidHealthText">1000/1000</strong><i><b id="raidHealthBar"></b></i></div>
+      <div><small data-i18n="raid.ammo">ПАТРОНЫ</small><strong id="raidAmmoText">0</strong></div>
+      <div><small data-i18n="raid.speed">СКОРОСТЬ</small><strong><span id="raidSpeedText">94</span> <span data-i18n="raid.speed_unit">КМ/Ч</span></strong></div>
+    </div>
+    <p id="raidMessage" data-i18n="raid.squad_on_road">Отряд в пути</p>
+    <button id="raidAbductionTestBtn" type="button" hidden>ТЕСТ: ПОХИЩЕНИЕ БОЙЦА</button>
+    <button id="raidManeuverBtn" type="button" data-i18n="raid.maneuver">ОПАСНЫЙ МАНЁВР</button>
+  </section>
+  <aside id="spriteCalibrator" class="sprite-calibrator" hidden tabindex="-1" aria-label="Редактор бойцов рейда">
+    <section class="sprite-calibrator-window">
+      <header>
+        <div><small>ОТЛАДКА · F6</small><strong>ТОЧКИ ВЫСТРЕЛА И ПОПАДАНИЯ</strong></div>
+        <button id="spriteCalibratorClose" type="button">ЗАКРЫТЬ</button>
+      </header>
+      <div class="sprite-calibrator-toolbar">
+        <button id="spriteCalibratorMode" type="button">ВРАГИ</button>
+        <button id="spriteCalibratorPrevious" type="button">← ПРЕДЫДУЩИЙ</button>
+        <select id="spriteCalibratorTarget" aria-label="Выбор бойца"></select>
+        <button id="spriteCalibratorNext" type="button">СЛЕДУЮЩИЙ →</button>
+      </div>
+      <div class="sprite-calibrator-workspace">
+        <canvas id="spriteCalibratorCanvas" width="900" height="540" aria-label="Боец для настройки"></canvas>
+        <aside>
+          <strong id="spriteCalibratorCoordinates">x 0 · y 0</strong>
+          <p id="spriteCalibratorHelp">Щёлкни или перетащи точку к концу ствола. В рейде пуля и вспышка будут выходить из этого места.</p>
+          <button id="spriteCalibratorDirection" type="button">НАПРАВЛЕНИЕ: ВЛЕВО</button>
+          <button id="spriteCalibratorTest" type="button">T · ПРОБНЫЙ ВЫСТРЕЛ</button>
+          <label class="sprite-calibrator-size">РАЗМЕР ВСПЫШКИ <output id="spriteCalibratorSizeText">100%</output><input id="spriteCalibratorSize" type="range" min="30" max="250" value="100" step="1"></label>
+          <div class="sprite-calibrator-size-buttons"><button id="spriteCalibratorSizeDown" type="button">− ВСПЫШКА</button><button id="spriteCalibratorSizeUp" type="button">+ ВСПЫШКА</button></div>
+          <button id="spriteCalibratorReset" type="button">СБРОСИТЬ БОЙЦА</button>
+          <small>Стрелки — точка на 1 пиксель<br>Shift + стрелки — на 5 пикселей<br>T — пробный выстрел<br>Enter — следующий боец</small>
+        </aside>
+      </div>
+      <footer>
+        <textarea id="spriteCalibratorJson" readonly spellcheck="false" aria-label="JSON настроек бойцов"></textarea>
+        <div><button id="spriteCalibratorSave" type="button">СОХРАНИТЬ JSON</button><button id="spriteCalibratorCopy" type="button">КОПИРОВАТЬ JSON</button><button id="spriteCalibratorDownload" type="button" disabled>СКАЧАТЬ raid-fighters.json</button></div>
+      </footer>
+    </section>
+  </aside>
+  <div class="modal raid-modal" id="raidOfferModal"><div class="dialog"><small data-i18n="raid.offer_kicker">СКЛАД ПУСТЕЕТ</small><h1 data-i18n="raid.offer_title">НУЖНЫ ПАТРОНЫ</h1><p data-i18n="raid.offer_text">Запас почти истощён. Все бойцы могут выдвинуться к заброшенной заправке.</p><p class="danger" data-i18n="raid.offer_warning">В рейд будет взята четверть оставшихся патронов.</p><div class="menu-row"><button id="raidAcceptBtn" data-i18n="raid.accept">ВЫЙТИ В РЕЙД</button><button id="raidDeclineBtn" class="secondary-dark" data-i18n="common.decline">ОТКАЗАТЬСЯ</button></div></div></div>
+  <div class="modal raid-modal" id="raidDefeatModal"><div class="dialog"><small data-i18n="raid.defeat_kicker">МАШИНА РАЗБИТА</small><h1 data-i18n="raid.defeat_title">РЕЙД ПРОВАЛЕН</h1><p data-i18n="raid.defeat_text">Восстановить машину с 50% прочности и продолжить рейд.</p><div class="menu-row"><button id="raidReviveBtn" data-i18n="raid.revive">ВОСКРЕСНУТЬ ЗА РЕКЛАМУ</button><button id="raidSurrenderBtn" class="secondary-dark" data-i18n="common.decline">ОТКАЗАТЬСЯ</button></div></div></div>
+  <div class="modal raid-modal" id="raidConfirmModal"><div class="dialog"><h1 data-i18n="raid.confirm_title">ПОТЕРЯТЬ РЕЗУЛЬТАТ?</h1><p class="danger" data-i18n="raid.confirm_text">Найденные патроны и взятый боезапас будут потеряны.</p><div class="menu-row"><button id="raidConfirmYes" data-i18n="raid.confirm_yes">ДА, В МЕНЮ</button><button id="raidConfirmNo" class="secondary-dark" data-i18n="raid.confirm_no">НЕТ</button></div></div></div>
+  <div class="horde-timer" id="hordeTimer"><b id="hordeTimerLabel" data-i18n="horde.timer_label">НАТИСК 100% · ДО ВЫБОРА</b><span id="hordeTimerText">05:00</span></div>
+  <div class="horde-reward-hud" id="hordeRewardHud"></div>
+  <div class="mega-warning" id="megaWarning"></div>
+  <button id="megaThreatBtn" class="mega-threat-btn"><b data-i18n="events.mega_boss">МЕГА-БОСС</b><span id="megaThreatTime">00:30</span></button>
+  <button id="hordeThreatBtn" class="mega-threat-btn"><b data-i18n="events.horde">БЕСКОНЕЧНАЯ ОРДА</b><span id="hordeThreatTime">00:30</span></button>
+  <button id="crisisAirTopBtn" class="crisis-air-top-button" data-i18n="store.crisis_air_top">АВИАУДАР ЗА РЕКЛАМУ</button>
+  <div class="story-overlay" id="storyOverlay">
+    <img id="storyImage" alt="" draggable="false">
+    <div class="story-vignette"></div>
+    <button id="storyPrev" class="story-nav prev">‹</button>
+    <button id="storyNextSide" class="story-nav next">›</button>
+    <div class="story-panel">
+      <div class="story-kicker" id="storyKicker"></div>
+      <h1 id="storyTitle"></h1>
+      <p id="storyText"></p>
+      <div class="story-actions">
+        <button id="storyBack" class="secondary-dark" data-i18n="common.back">НАЗАД</button>
+        <button id="storyNext" data-i18n="common.next">ДАЛЕЕ</button>
+      </div>
+    </div>
+  </div>
+  <div class="object-menu" id="objectMenu"></div>
+  <div class="unit-editor-panel" id="unitEditorPanel">
+    <div class="unit-editor-head">
+      <b>РЕДАКТОР БОЙЦОВ</b>
+      <button id="unitEditorClose" title="Закрыть">F6</button>
+    </div>
+    <div class="unit-editor-row">
+      <label>БОЕЦ
+        <select id="unitEditorKind">
+          <option value="starter1">СТАРТОВЫЙ 1</option>
+          <option value="starter2">СТАРТОВЫЙ 2</option>
+          <option value="scavenger">ОПОЛЧЕНЕЦ</option>
+          <option value="rifleman">ШТУРМОВИК</option>
+          <option value="gunner">ПУЛЕМЁТЧИК</option>
+        </select>
+      </label>
+      <label>СЛОТ
+        <select id="unitEditorSlot"></select>
+      </label>
+    </div>
+    <div class="unit-editor-modes">
+      <button data-unit-editor-mode="unit" class="active">ПЕРЕМЕЩАТЬ БОЙЦА</button>
+      <button data-unit-editor-mode="muzzle">ТОЧКА ВЫСТРЕЛА</button>
+    </div>
+    <div class="unit-editor-values">
+      <label>X <input id="unitEditorX" type="number" step="1"></label>
+      <label>Y <input id="unitEditorY" type="number" step="1"></label>
+      <label>РАЗМЕР <input id="unitEditorSize" type="number" min="50" max="180" step="1"></label>
+    </div>
+    <div class="unit-editor-nudge">
+      <button data-unit-editor-nudge="0,-1">▲</button>
+      <button data-unit-editor-nudge="-1,0">◀</button>
+      <button data-unit-editor-nudge="1,0">▶</button>
+      <button data-unit-editor-nudge="0,1">▼</button>
+    </div>
+    <small id="unitEditorHint">Тяни жёлтую точку бойца. Точка выстрела двигается вместе с ним.</small>
+    <div class="unit-editor-actions">
+      <button id="unitEditorSave">СОХРАНИТЬ КООРДИНАТЫ</button>
+      <button id="unitEditorReset" class="secondary-dark">СБРОСИТЬ РАЗМЕР</button>
+    </div>
+    <button id="unitEditorExport" class="unit-editor-export">СКАЧАТЬ ФАЙЛ КООРДИНАТ</button>
+    <div class="unit-editor-status" id="unitEditorStatus"></div>
+  </div>
+  <div class="start-menu" id="startMenu">
+    <button id="ourGamesBtn" class="our-games-button" type="button">
+      <span class="our-games-button-icon" aria-hidden="true">✦</span>
+      <span class="our-games-button-text"><b data-i18n="other_games.button">НАШИ ИГРЫ</b><small data-i18n="other_games.short">ДРУГИЕ МИРЫ АВТОРА</small></span>
+      <span class="our-games-button-arrow" aria-hidden="true">›</span>
+    </button>
+    <button id="bonusBtn" class="bonus-menu-button" type="button">
+      <span class="bonus-menu-icon" aria-hidden="true">✷</span>
+      <span class="bonus-menu-text"><b data-i18n="bonus.button">БОНУСЫ</b><small data-i18n="bonus.button_hint">СИГНАЛ ПУСТОШИ</small></span>
+      <span class="bonus-menu-arrow" aria-hidden="true">›</span>
+    </button>
+    <aside class="update-notice" id="updateNotice" hidden>
+      <h2 data-i18n="update.title">ОБНОВЛЕНИЕ 2.0</h2>
+      <ul>
+        <li data-i18n="update.supply_run">Новый режим «Вылазка за припасами»: бронемашина, поиск патронов и возвращение на базу.</li>
+        <li data-i18n="update.modules">Новые модули: «Бункер боезапаса», «Шипованный периметр», «Бронеплиты», «Дальномеры».</li>
+        <li data-i18n="update.abductor">Летающий монстр, способный похищать бойцов.</li>
+        <li data-i18n="update.balance">Переработан баланс патронов, бойцов, турелей и волн.</li>
+        <li data-i18n="update.interface">Обновлены магазин, модули и боевой интерфейс.</li>
+        <li data-i18n="update.combat">Улучшены анимации, стрельба и поведение врагов.</li>
+        <li data-i18n="update.ad_rewards">Новые рекламные бонусы.</li>
+      </ul>
+    </aside>
+    <aside class="leaderboard-widget" id="leaderboardWidget" aria-live="polite">
+      <h2 data-i18n="leaderboard.widget_title">РЕЙТИНГ ВЫЖИВШИХ</h2>
+      <div class="leaderboard-tabs">
+        <button class="active" data-leaderboard-name="bestwave" data-i18n="leaderboard.wave">ВОЛНА</button>
+        <button data-leaderboard-name="bestday" data-i18n="leaderboard.day">ДЕНЬ</button>
+        <button data-leaderboard-name="totalkills" data-i18n="leaderboard.kills">УБИЙСТВА</button>
+        <button data-leaderboard-name="horderecord" data-i18n="leaderboard.horde">ОРДА</button>
+      </div>
+      <h3 id="leaderboardTitle">ЛУЧШАЯ ВОЛНА</h3>
+      <div class="leaderboard-columns" aria-hidden="true">
+        <span data-i18n="leaderboard.place_header">МЕСТО</span>
+        <span data-i18n="leaderboard.player">ИГРОК</span>
+        <span data-i18n="leaderboard.score_header">РЕЗУЛЬТАТ</span>
+      </div>
+      <div class="leaderboard-scroll" id="leaderboardScroll">
+        <div class="leaderboard-status" id="leaderboardStatus" data-i18n="leaderboard.loading">ЗАГРУЗКА...</div>
+        <ol class="leaderboard-list" id="leaderboardList"></ol>
+      </div>
+      <div class="leaderboard-mine" id="leaderboardMine"></div>
+    </aside>
+    <div class="start-card">
+      <div class="title-row">
+        <h1 data-i18n="app.title">Оборона пустоши</h1>
+        <button id="langBtn" class="lang-button">EN</button>
+      </div>
+      <p data-i18n="menu.subtitle">Удержи базу, прокачай бойцов, переживи 10 волн и не дай орде прорвать колючую линию.</p>
+      <button id="continueRun" data-i18n="menu.continue_run">ПРОДОЛЖИТЬ</button>
+      <div class="continue-info" id="continueInfo"></div>
+      <button id="startRun" data-i18n="menu.start_run">НАЧАТЬ ЗАБЕГ</button>
+      <button id="modulesBtn" data-i18n="menu.modules">ПРОКАЧКА МОДУЛЕЙ</button>
+      <div class="menu-row">
+        <button id="dailyBtn" data-i18n="menu.daily">ЕЖЕДНЕВНАЯ НАГРАДА</button>
+        <button id="dailyAdBtn" class="rewarded-button" data-i18n="menu.daily_ad">80 МОДУЛЕЙ ЗА РЕКЛАМУ</button>
+      </div>
+      <button id="storyBtn" data-i18n="menu.story">ЖУРНАЛ СЕКТОРА 17</button>
+      <button id="helpBtn" data-i18n="menu.radio">РАДИОПЕРЕХВАТЫ</button>
+      <div class="shop-divider"><span data-i18n="shop.title">МАГАЗИН</span></div>
+      <button id="shopBtn" class="shop-button" data-i18n="shop.open">МАГАЗИН</button>
+    </div>
+  </div>
+  <div class="modal" id="modal">
+    <div class="dialog">
+      <h1 id="endTitle" data-i18n="end.base_destroyed">База уничтожена</h1>
+      <p id="endText"></p>
+      <div class="run-stats" id="runStats"></div>
+      <button id="reviveAdBtn" class="rewarded-button"><span data-i18n="ads.revive">ВОЗРОДИТЬСЯ ЗА РЕКЛАМУ</span><small data-i18n="ads.revive_desc">50% HP базы, ремонт колючки, зачистка у стены</small></button>
+      <button id="reviveStockBtn" class="rewarded-button" style="display:none"><span data-i18n="ads.revive_stock">ВОЗРОДИТЬСЯ</span><small data-i18n="ads.revive_stock_desc">В запасе: {stock}</small></button>
+      <div class="result-reward-actions" id="resultRewardActions">
+        <button id="doubleRewardAdBtn" class="rewarded-button" type="button"><span data-i18n="ads.result_bundle">НАГРАДА ЗА РЕКЛАМУ</span><small data-i18n="ads.result_bundle_desc">Модули ×2, патроны и резерв</small></button>
+        <button id="storySignalBtn" data-i18n="menu.signal_intercept">ПЕРЕХВАТ СИГНАЛА</button>
+      </div>
+      <div class="dialog-actions">
+        <button id="restart" data-i18n="menu.new_run">НОВЫЙ ЗАБЕГ</button>
+        <button id="toMenu" data-i18n="menu.to_menu">В МЕНЮ</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="helpModal">
+    <div class="dialog archive-dialog">
+      <h1 data-i18n="radio.title">РАДИОПЕРЕХВАТЫ</h1>
+      <div class="archive-tabs">
+        <button id="archiveRadioTab" class="active" data-i18n="radio.archive_tab">РАДИОАРХИВ</button>
+        <button id="archiveWeaponTab" data-i18n="radio.weapons_tab">СЕКРЕТНОЕ ОРУЖИЕ</button>
+      </div>
+      <div id="archiveContent"></div>
+      <button id="helpClose" data-i18n="radio.close">ЗАКРЫТЬ АРХИВ</button>
+    </div>
+  </div>
+  <div class="modal our-games-modal" id="ourGamesModal">
+    <div class="dialog our-games-dialog" role="dialog" aria-modal="true" aria-labelledby="ourGamesTitle">
+      <div class="our-games-heading">
+        <div>
+          <small data-i18n="other_games.kicker">АРХИВ МИРОВ / КАНАЛ РАЗРАБОТЧИКА</small>
+          <h1 id="ourGamesTitle" data-i18n="other_games.title">НАШИ ИГРЫ</h1>
+          <p data-i18n="other_games.subtitle">Другие проекты автора.</p>
+        </div>
+        <button id="ourGamesClose" class="our-games-close" aria-label="Закрыть" data-i18n-aria-label="common.close">×</button>
+      </div>
+      <div class="our-games-content">
+        <div class="our-games-status" id="ourGamesStatus" aria-live="polite"></div>
+        <div class="our-games-grid" id="ourGamesGrid"></div>
+      </div>
+      <div class="our-games-footer">
+        <span data-i18n="other_games.new_tab">Игра откроется в новой вкладке.</span>
+        <a id="ourGamesDeveloper" target="_blank" rel="noopener noreferrer" data-i18n="other_games.all">ВСЕ ИГРЫ АВТОРА ↗</a>
+      </div>
+    </div>
+  </div>
+  <div class="modal bonus-modal" id="bonusModal">
+    <div class="dialog bonus-dialog" role="dialog" aria-modal="true" aria-labelledby="bonusTitle">
+      <div class="bonus-heading">
+        <div>
+          <small data-i18n="bonus.kicker">ЗАШИФРОВАННЫЙ КАНАЛ / СЕКТОР 17</small>
+          <h1 id="bonusTitle" data-i18n="bonus.title">СИГНАЛ ПУСТОШИ</h1>
+          <p data-i18n="bonus.subtitle">Три канала — три карточки для следующего забега. Ресурсы выдаются при старте, боевые эффекты действуют 15 минут активного боя.</p>
+        </div>
+        <div class="bonus-heading-actions">
+          <button id="bonusCatalogBtn" class="bonus-catalog-button" type="button" aria-controls="bonusCatalog" aria-expanded="false" data-i18n="bonus.catalog_button">ЧТО МОЖЕТ ВЫПАСТЬ</button>
+          <button id="bonusClose" class="bonus-close" type="button" aria-label="Закрыть">×</button>
+        </div>
+      </div>
+      <div class="bonus-catalog" id="bonusCatalog" hidden>
+        <div class="bonus-catalog-intro">
+          <h2 data-i18n="bonus.catalog_title">НАГРАДЫ СИГНАЛА</h2>
+          <p data-i18n="bonus.catalog_intro">Процент относится к цвету, а не к отдельному предмету. В комплекте по одной карточке из каждого канала. Усиленный прокрут даёт шанс хотя бы одной легендарной карточки: 50%, 75% или 100%.</p>
+        </div>
+        <div class="bonus-catalog-grid" id="bonusCatalogGrid"></div>
+      </div>
+      <div class="bonus-body" id="bonusBody">
+        <div class="bonus-status" id="bonusStatus" aria-live="polite"></div>
+        <div class="bonus-reels">
+          <div class="bonus-reel combat" data-bonus-reel="combat">
+            <b data-i18n="bonus.combat">БОЕВОЙ КАНАЛ</b>
+            <div class="bonus-reel-window"><div class="bonus-reel-track"></div></div>
+            <small class="bonus-reel-result" data-i18n="bonus.combat_hint">Оружие бойцов</small>
+          </div>
+          <div class="bonus-reel resources" data-bonus-reel="resources">
+            <b data-i18n="bonus.resources">РЕСУРСНЫЙ КАНАЛ</b>
+            <div class="bonus-reel-window"><div class="bonus-reel-track"></div></div>
+            <small class="bonus-reel-result" data-i18n="bonus.resources_hint">Деньги, запчасти и модули</small>
+          </div>
+          <div class="bonus-reel tactics" data-bonus-reel="tactics">
+            <b data-i18n="bonus.tactics">ОБОРОННЫЙ КАНАЛ</b>
+            <div class="bonus-reel-window"><div class="bonus-reel-track"></div></div>
+            <small class="bonus-reel-result" data-i18n="bonus.tactics_hint">Турели и защита базы</small>
+          </div>
+        </div>
+        <div class="bonus-actions">
+          <button id="bonusFreeBtn" type="button" data-i18n="bonus.free">ПОЛУЧИТЬ БЕСПЛАТНО</button>
+          <button id="bonusAdBtn" type="button" data-i18n="bonus.ad">ПОВТОРИТЬ ЗА РЕКЛАМУ</button>
+          <button id="bonusBoostBtn" type="button">ШАНС ЛЕГЕНДАРКИ 50% · РЕКЛАМА</button>
+        </div>
+        <p class="bonus-note" data-i18n="bonus.note">Обычный прокрут: зелёный 79% · синий 20% · жёлтый 1% для каждой карточки. Бесплатно раз в 24 часа; обычный повтор — за рекламу. Три усиленных повтора за рекламу в день: шанс хотя бы одной легендарки 50%, затем 75%, затем 100%. Каждый повтор заменяет комплект.</p>
+        <p class="bonus-vip-note" id="bonusVipNote" data-i18n="bonus.vip_note" hidden>VIP активен: все рекламные прокруты доступны сразу, без просмотра рекламы.</p>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="megaModal">
+    <div class="dialog mega-dialog">
+      <h1 data-i18n="mega.modal_title">ОСОБО ОПАСНАЯ ЦЕЛЬ ОБНАРУЖЕНА</h1>
+      <p data-i18n="mega.modal_text">На дорогу выходит мега-босс.</p>
+      <p class="danger" data-i18n="mega.modal_danger">Победа даст легендарную награду и 25 деталей модулей. Провал уничтожит проволоку и оставит 25% текущей прочности базы.</p>
+      <div class="dialog-actions">
+        <button id="megaAcceptBtn" data-i18n="mega.accept">ПРИНЯТЬ БОЙ</button>
+        <button id="megaDeclineBtn" class="secondary-dark" data-i18n="common.decline">ОТКАЗАТЬСЯ</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="hordeModal">
+    <div class="dialog mega-dialog">
+      <h1 data-i18n="horde.modal_title">ЧРЕЗВЫЧАЙНЫЙ ШТУРМ</h1>
+      <p data-i18n="horde.modal_text">Первые 5 минут — базовый натиск. Враги прибывают непрерывно, но без резкого скачка к концу этапа.</p>
+      <p class="danger" data-i18n="horde.modal_danger">Продержитесь до окончания операции. Провал вернёт оборону к исходной волне.</p>
+      <div class="horde-reward-card" id="hordeRewardCard" hidden><div class="horde-reward-icon" id="hordeRewardIcon"></div><div class="horde-reward-copy"><small id="hordeRewardKicker">ЛЕГЕНДАРНАЯ НАГРАДА ОРДЫ</small><h2 id="hordeRewardName"></h2><p id="hordeRewardDesc"></p><strong id="hordeRewardTime"></strong></div></div>
+      <div class="dialog-actions">
+        <button id="hordeAcceptBtn" data-i18n="horde.accept">ПРИНЯТЬ ШТУРМ</button>
+        <button id="hordeDeclineBtn" class="secondary-dark" data-i18n="common.decline">ОТКАЗАТЬСЯ</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="emergencyRescueModal">
+    <div class="dialog mega-dialog">
+      <h1 data-i18n="emergency_rescue.title">КРИТИЧЕСКОЕ СОСТОЯНИЕ</h1>
+      <p data-i18n="emergency_rescue.text">Ворота заминированы.</p>
+      <p class="danger" data-i18n="emergency_rescue.danger">Активировать аварийный подрыв за просмотр рекламы?</p>
+      <div class="dialog-actions">
+        <button id="emergencyRescueAdBtn" class="rewarded-button" data-i18n="emergency_rescue.watch_ad">СМОТРЕТЬ РЕКЛАМУ</button>
+        <button id="emergencyRescueSurrenderBtn" class="secondary-dark" data-i18n="emergency_rescue.surrender">СДАТЬСЯ</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="metaModal">
+    <div class="dialog">
+      <h1 id="metaTitle">Sector 17</h1>
+      <div class="module-counter" id="metaModulesCounter"><b>ДОСТУПНО МОДУЛЕЙ</b><span>0</span></div>
+      <p id="metaText"></p>
+      <div class="module-tabs" id="metaModuleTabs" role="tablist" aria-label="Категории модулей" data-i18n-aria-label="module.tabs_aria"></div>
+      <div class="meta-list" id="metaList"></div>
+      <button id="metaClose" data-i18n="common.close">ЗАКРЫТЬ</button>
+    </div>
+  </div>
+  <div class="modal legendary-modal" id="legendaryModal">
+    <div class="dialog legendary-dialog">
+      <h1 data-i18n="legendary.reward_received">ЛЕГЕНДАРНАЯ НАГРАДА ПОЛУЧЕНА</h1>
+      <div class="legendary-card">
+        <div class="legendary-art" id="legendaryArt"></div>
+        <h2 class="legendary-name" id="legendaryName"></h2>
+        <div class="legendary-rarity" id="legendaryRarity"></div>
+        <p class="legendary-desc" id="legendaryDesc"></p>
+        <div class="legendary-effect" id="legendaryEffect"></div>
+      </div>
+      <button id="legendaryClose" data-i18n="common.resume">ПРОДОЛЖИТЬ</button>
+    </div>
+  </div>
+  <div class="modal artifact-viewer" id="artifactModal">
+    <div class="dialog artifact-dialog">
+      <h1 id="artifactTitle"></h1>
+      <div class="status" id="artifactRarity"></div>
+      <div class="artifact-image"><img id="artifactImage" alt="" draggable="false"></div>
+      <p id="artifactDesc"></p>
+      <button id="artifactClose" data-i18n="legendary.close_file">ЗАКРЫТЬ ДОСЬЕ</button>
+    </div>
+  </div>
+  <div class="modal shop-modal-layout" id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
+    <div class="dialog shop-dialog">
+      <header class="shop-header">
+        <div class="shop-heading">
+          <small data-i18n="shop.kicker">ТОРГОВЫЙ ПОСТ · ОБОРОНА ПУСТОШИ</small>
+          <h1 id="shopModalTitle" data-i18n="shop.title">МАГАЗИН</h1>
+          <p data-i18n="shop.intro">Снаряжение, припасы и постоянные улучшения для обороны базы.</p>
+        </div>
+        <button id="shopClose" type="button" aria-label="Закрыть">✕</button>
+      </header>
+      <nav class="shop-tabs" id="shopTabs" role="tablist" aria-label="Категории магазина" data-i18n-aria-label="shop.tabs_aria">
+        <button type="button" role="tab" aria-controls="shopList" data-shop-tab="all" class="active" aria-selected="true"><span data-i18n="shop.tab_all">ВСЁ</span><b id="shopCountAll">11</b></button>
+        <button type="button" role="tab" aria-controls="shopList" data-shop-tab="weapons" aria-selected="false"><span data-i18n="shop.tab_weapons">ОРУЖИЕ</span><b id="shopCountWeapons">1</b></button>
+        <button type="button" role="tab" aria-controls="shopList" data-shop-tab="permanent" aria-selected="false"><span data-i18n="shop.tab_permanent">ПОСТОЯННЫЕ</span><b id="shopCountPermanent">4</b></button>
+        <button type="button" role="tab" aria-controls="shopList" data-shop-tab="consumables" aria-selected="false"><span data-i18n="shop.tab_consumables">РАСХОДНИКИ</span><b id="shopCountConsumables">6</b></button>
+      </nav>
+      <div class="shop-list" id="shopList">
+        <div class="shop-col">
+        <div class="shop-item shop-item-vip">
+          <div class="shop-item-icon"><img src="assets/shop/no_ads.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.vip_name">VIP СТАТУС</b>
+            <small class="shop-item-desc" data-i18n="shop.vip_desc">Убирает полноэкранную рекламу и sticky-баннер. Рекламные награды без просмотра.</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-gold" data-shop-id="vip">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-arsenal">
+          <div class="shop-item-icon"><img src="assets/shop/legendary_arsenal.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.arsenal_name">АРСЕНАЛ</b>
+            <small class="shop-item-desc" data-i18n="shop.arsenal_desc">Всё легендарное оружие навсегда</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-silver" data-shop-id="arsenal">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-modules">
+          <div class="shop-item-icon"><img src="assets/bonus/modules_medium.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.modules_name">МОДУЛИ ×50</b>
+            <small class="shop-item-desc" data-i18n="shop.modules_desc">50 модулей для прокачки базы</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-bronze" data-shop-id="modules">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-modules-max">
+          <div class="shop-item-icon"><img src="assets/bonus/modules_legendary.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.modules_max_name">МОДУЛИ MAX</b>
+            <small class="shop-item-desc" data-i18n="shop.modules_max_desc">Все модули до 10 уровня</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-gold" data-shop-id="modules_max">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-revive">
+          <div class="shop-item-icon"><img src="assets/shop/revive.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.revive_name">РЕВИВ ×1</b>
+            <small class="shop-item-desc" data-i18n="shop.revive_desc">Возрождение без рекламы</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-silver" data-shop-id="revive">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-fanfire">
+          <div class="shop-item-icon"><img src="assets/bonus/combat_rate_medium.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.fanfire_name">ВЕЕРНЫЙ ОГОНЬ</b>
+            <small class="shop-item-desc" data-i18n="shop.fanfire_desc">Все бойцы стреляют веером</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-bronze" data-shop-id="fanfire">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        </div>
+        <div class="shop-col">
+        <div class="shop-item shop-item-acid">
+          <div class="shop-item-icon"><img src="assets/shop/acid_rounds.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.acid_name">КИСЛОТНЫЕ ПАТРОНЫ</b>
+            <small class="shop-item-desc" data-i18n="shop.acid_desc">+30% урона и замедление</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-bronze" data-shop-id="acid">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-double-money">
+          <div class="shop-item-icon"><img src="assets/bonus/money_medium.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.double_money_name">×2 МОНЕТ</b>
+            <small class="shop-item-desc" data-i18n="shop.double_money_desc">×2 монет с убийств и волн</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-bronze" data-shop-id="doubleMoney">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-turret-overload">
+          <div class="shop-item-icon"><img src="assets/bonus/turret_art.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.turret_overload_name">ПЕРЕГРУЗКА</b>
+            <small class="shop-item-desc" data-i18n="shop.turret_overload_desc">Турели без перегрева</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-bronze" data-shop-id="turretOverload">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-start-day10">
+          <div class="shop-item-icon"><img src="assets/shop/start_day10.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.start_day10_name">СТАРТ С 10-ГО ДНЯ</b>
+            <small class="shop-item-desc" data-i18n="shop.start_day10_desc">Пропуск 9 дней. Постоянно</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-silver" data-shop-id="startDay10">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        <div class="shop-item shop-item-start-day20">
+          <div class="shop-item-icon"><img src="assets/shop/start_day20.webp" alt=""></div>
+          <div>
+            <b class="shop-item-name" data-i18n="shop.start_day20_name">СТАРТ С 20-ГО ДНЯ</b>
+            <small class="shop-item-desc" data-i18n="shop.start_day20_desc">Пропуск 19 дней. Постоянно</small>
+          </div>
+          <button class="shop-buy-btn shop-btn-gold" data-shop-id="startDay20">
+            <span class="shop-price">...</span>
+          </button>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+  </div>
+  </div>
+
+  <div class="modal owner-stash-modal" id="ownerStashModal" role="dialog" aria-modal="true" aria-labelledby="ownerStashTitle">
+    <div class="dialog owner-stash-dialog">
+      <header class="owner-stash-header">
+        <div><small id="ownerStashKicker">ЛИЧНЫЙ ПРОТОКОЛ / СЕКТОР 17</small><h1 id="ownerStashTitle">ТАЙНИК ВЛАДЕЛЬЦА</h1><p id="ownerStashSummary"></p></div>
+        <button id="ownerStashClose" aria-label="Закрыть">✕</button>
+      </header>
+      <div class="owner-stash-content" id="ownerStashContent"></div>
+      <footer id="ownerStashStatus">Протокол принят. Выберите усиление.</footer>
+    </div>
+  </div>
+  <script src="ui.js"></script>
+  <script src="main.js"></script>
+  <script src="input.js"></script>
+</body>
+</html>
+
+
+
