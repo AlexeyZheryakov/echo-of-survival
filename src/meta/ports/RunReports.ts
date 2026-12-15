@@ -1,21 +1,30 @@
-// @ts-nocheck
 /** Auto-ported from legacy/core/RunReports.js — behavior preserved for strangler phase 3. */
+import type { LocaleText } from "@shared/locale";
+import { RunReportsState } from "@meta/runReportsState";
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
 
 ensureSurvivorGame();
 
+type SourceRow = [string, string] | [string, string, LocaleText | [string, string]];
+type MetricRow = Record<string, number>;
+type ReportsApi = typeof RunReportsState;
+
 (() => {
   const sg = window.SurvivorGame;
-  const { key, historyLimit, number, sum, empty, mergeRecords } = sg.RunReportsState;
-  const counts = (table) => Object.fromEntries(Object.entries(table || {}).filter(([, value]) => number(value) > 0));
-  const rounded = (value) => Math.round(number(value) * 100) / 100;
+  const reportsApi = (sg.RunReportsState ?? RunReportsState) as ReportsApi;
+  const { key, historyLimit, number, sum, empty, mergeRecords } = reportsApi;
+  const locations = sg.Locations as { defaultId: string };
+  const development = sg.Development as any;
+  const counts = (table: Record<string, unknown> | undefined) =>
+    Object.fromEntries(Object.entries(table || {}).filter(([, value]) => number(value) > 0));
+  const rounded = (value: unknown) => Math.round(number(value) * 100) / 100;
 
   const dimensions = ["classType", "specialization", "mode", "difficulty", "location", "outcome"];
   const recordDimensions = ["classType", "mode", "difficulty", "location"];
   const recordMetrics = ["wave", "time", "kills", "damage"];
   const lifetimeMetrics = ["time", "kills", "damage", "bosses", "minis", "evolutions", "tasks", "wins", "finite", "finiteWins"];
   const weaponSlots = ["blaster", "turret", "staff", "lightning", "swords", "aura"];
-  const sources = {
+  const sources: Record<string, SourceRow> = {
     crossbow: ["blaster", "weapon:crossbow"],
     "crossbow:evolved": ["crossbow", "evolution:crossbow"],
     impactBlast: ["impactBlast", "ability:grenade", ["Взрыв при попадании", "Impact Blast"]],
@@ -39,24 +48,42 @@ ensureSurvivorGame();
     grenade: ["grenade", "ability:grenade"], nova: ["nova", "ability:nova"], volley: ["volley", "ability:volley"],
     counter: ["counter", "upgrade:counter"], chainReaction: ["chainReaction", "upgrade:chainReaction"],
   };
-  const evolve = () => sg.CombatBuild.config.evolutions;
-  const baseId = (id) => id.replace(/:repeat$/, "");
-  const mageCopies = { echo: ["mageEchoEnabled", "mage_echo"], twin: ["mageDualityEnabled", "mage_duality"], choir: ["mageChoirEnabled", "mage_choir"] };
-  const sourceData = (id) => {
+  const evolve = () =>
+    (sg.CombatBuild as { config: { evolutions: Record<string, { slot?: string }> } }).config.evolutions;
+  const baseId = (id: string) => id.replace(/:repeat$/, "");
+  const mageCopies: Record<string, [string, string]> = {
+    echo: ["mageEchoEnabled", "mage_echo"],
+    twin: ["mageDualityEnabled", "mage_duality"],
+    choir: ["mageChoirEnabled", "mage_choir"],
+  };
+  const sourceData = (id: string): SourceRow | [string, null] => {
     const root = baseId(id);
     if (root.startsWith("mageCopy:")) {
       const [, copy] = root.split(":");
-      if (mageCopies[copy]) return [root, `ability:${mageCopies[copy][1]}`];
+      if (copy && mageCopies[copy]) return [root, `ability:${mageCopies[copy]![1]}`];
     }
-    if (sources[root]) return sources[root];
+    if (sources[root]) return sources[root]!;
     if (evolve()[root]) return [root, `evolution:${root}`];
-    return weaponSlots.includes(root) ? [root, `weapon:${root}`] : [root, null];
+    return weaponSlots.includes(root as (typeof weaponSlots)[number])
+      ? [root, `weapon:${root}`]
+      : [root, null];
   };
-  const rebirthFlags = { assault_berserk: "assaultBerserkEnabled", assault_rage: "assaultRageEnabled",
-    guardian_citadel: "guardianCitadelEnabled", mage_echo: "mageEchoEnabled", mage_duality: "mageDualityEnabled", mage_choir: "mageChoirEnabled" };
+  const rebirthFlags: Record<string, string> = {
+    assault_berserk: "assaultBerserkEnabled",
+    assault_rage: "assaultRageEnabled",
+    guardian_citadel: "guardianCitadelEnabled",
+    mage_echo: "mageEchoEnabled",
+    mage_duality: "mageDualityEnabled",
+    mage_choir: "mageChoirEnabled",
+  };
 
   class RunReports {
-    constructor(game) {
+    game: any;
+    device: string;
+    current: any = null;
+    live: any = null;
+
+    constructor(game: any) {
       this.game = game;
       this.device = game.archive.device;
     }
@@ -68,13 +95,14 @@ ensureSurvivorGame();
       if (state.legacy) return;
       const game = this.game;
       if (!game.runModeProgress || !game.archive.ready) return;
-      const records = {};
-      function record(id, value) {
-        const row = records[id] ||= {};
-        for (const [metric, amount] of Object.entries(value)) if (amount > 0) row[metric] = Math.max(row[metric] || 0, amount);
+      const records: Record<string, MetricRow> = {};
+      function record(id: string, value: Record<string, number>) {
+        const row = (records[id] ||= {});
+        for (const [metric, amount] of Object.entries(value))
+          if (amount > 0) row[metric] = Math.max(row[metric] || 0, amount);
       }
-      const uses = {};
-      for (const [id, value] of Object.entries(game.metaState.classStats || {})) {
+      const uses: Record<string, number> = {};
+      for (const [id, value] of Object.entries(game.metaState.classStats || {}) as Array<[string, any]>) {
         if (!(value.runs > 0)) continue;
         uses[id] = value.runs;
         record(`classType:${id}`, { wave: value.bestWave, time: value.bestTime });
@@ -106,12 +134,14 @@ ensureSurvivorGame();
       this.live = id ? { id, incoming: 0, healed: 0, bossCoins: 0, clocks: {}, weaponLevels: {}, loot: new Map(), cause: null } : null;
     }
 
-    tick(time) {
+    tick(time: number) {
       if (!this.live) return;
       const game = this.game, player = game.player, build = player.combatBuild;
       const stats = player.development?.stats || {};
       const clocks = this.live.clocks;
-      const add = (id) => { clocks[id] = (clocks[id] || 0) + time; };
+      const add = (id: string) => {
+        clocks[id] = (clocks[id] || 0) + time;
+      };
       for (const slot of weaponSlots) {
         if (!player.weapons[slot]?.enabled) continue;
         this.live.weaponLevels[slot] = player.weapons[slot].level;
@@ -154,29 +184,33 @@ ensureSurvivorGame();
       if (stats.slayerSet) add("slayerSet");
     }
 
-    damage(amount, cause, lethal) {
+    damage(amount: number, cause: unknown, lethal: boolean) {
       if (!this.live) return;
       this.live.incoming += amount;
       if (lethal && amount > 0) this.live.cause = cause || null;
     }
 
-    heal(amount) { if (this.live && amount > 0) this.live.healed += amount; }
-    revive(amount) {
+    heal(amount: number) {
+      if (this.live && amount > 0) this.live.healed += amount;
+    }
+    revive(amount: number) {
       if (!this.live) return;
       this.heal(amount);
       this.live.cause = null;
     }
-    bossReward(coins) { if (this.live) this.live.bossCoins += coins; }
-    enemyCause(enemy) {
+    bossReward(coins: number) {
+      if (this.live) this.live.bossCoins += coins;
+    }
+    enemyCause(enemy: any) {
       if (!this.live || !enemy) return null;
       if (enemy.miniBoss) return `mini:${enemy.miniBoss.type}`;
-      if (enemy.isBoss) return `boss:${this.game.activeRunSelection?.location || sg.Locations.defaultId}`;
+      if (enemy.isBoss) return `boss:${this.game.activeRunSelection?.location || locations.defaultId}`;
       return `enemy:${enemy.type}`;
     }
 
-    loot(item) {
+    loot(item: any) {
       if (!this.live || !item?.id || item.source === "daily") return;
-      if (sg.Development.items[item.id] || item.id.startsWith("echo_")) {
+      if (development.items[item.id] || item.id.startsWith("echo_")) {
         this.live.loot.set(item.id, { id: item.id, slot: item.slot, rarity: item.rarity });
       } else {
         const id = `${item.slot}:${item.rarity}`;
@@ -188,31 +222,38 @@ ensureSurvivorGame();
 
     alreadyFinished() {
       const id = this.game.missions.run?.id;
-      return !!id && (this.current?.id === id || this.state().recent.some((run) => run.id === id));
+      return !!id && (this.current?.id === id || this.state().recent.some((run: any) => run.id === id));
     }
 
     syncLocalHistory() {
       try {
-        const saved = JSON.parse(localStorage.getItem(this.game.storageKey))?.[key];
-        if (saved) this.game.metaState[key] = sg.RunReportsState.merge(this.state(), saved);
+        const saved = JSON.parse(localStorage.getItem(this.game.storageKey) || "null")?.[key];
+        if (saved) this.game.metaState[key] = reportsApi.merge(this.state(), saved);
       } catch {
         // A missing or unreadable local save leaves the in-memory state intact.
       }
     }
 
-    snapshotBuild(build) {
-      const game = this.game, player = game.player, dev = sg.Development;
-      const gear = {};
+    snapshotBuild(build: any) {
+      const game = this.game;
+      const player = game.player;
+      const dev = development;
+      const gear: Record<string, any> = {};
       for (const slot of dev.config.positions) {
         const item = game.development.effective(slot);
-        if (item) gear[slot] = { id: item.id, rarity: item.rarity, bonuses: item.bonuses.map(({ type, value }) => [type, value]) };
+        if (item)
+          gear[slot] = {
+            id: item.id,
+            rarity: item.rarity,
+            bonuses: item.bonuses.map(({ type, value }: any) => [type, value]),
+          };
       }
-      const sets = {};
-      for (const [id, size] of Object.entries(game.development.counts())) {
+      const sets: Record<string, any> = {};
+      for (const [id, size] of Object.entries(game.development.counts()) as Array<[string, number]>) {
         const set = dev.sets[id];
         if (size >= 2 && (!set.classType || set.classType === player.classType)) sets[id] = size;
       }
-      const classAbilities = {};
+      const classAbilities: Record<string, any> = {};
       if (game.combatSystem.canUseAssaultGrenade(game)) classAbilities.grenade = build.ranks.grenadeMastery || 1;
       if (game.combatSystem.canUseGuardianVolley(game)) classAbilities.volley = 1;
       if (player.classType === "mage") classAbilities.nova = 1;
@@ -224,7 +265,7 @@ ensureSurvivorGame();
         abilities: Object.keys(rebirthFlags).filter((id) => player[rebirthFlags[id]]) };
     }
 
-    complete(coins) {
+    complete(coins: number) {
       const live = this.live;
       if (!live || this.alreadyFinished()) return;
       const game = this.game, player = game.player, state = this.state();
@@ -232,12 +273,19 @@ ensureSurvivorGame();
       const build = snapshot.build, mission = snapshot.missionStats;
       const selection = game.activeRunSelection || {};
       const mode = selection.mode || "survival";
-      const activity = {};
+      const activity: Record<string, any> = {};
       for (const kind of ["tasks", "events"]) {
-        activity[kind] = counts(Object.fromEntries(Object.entries(game.activities.stats[kind]).map(([id, value]) => [id, value.completed])));
+        activity[kind] = counts(
+          Object.fromEntries(
+            Object.entries(game.activities.stats[kind]).map(([id, value]: [string, any]) => [
+              id,
+              value.completed,
+            ]),
+          ),
+        );
       }
       const damage = sum(Object.values(build.damageBySource));
-      const efficiency = {};
+      const efficiency: Record<string, [number, number, number]> = {};
       const currentWeapons = Object.keys(build.weapons).map((slot) => build.evolutions[slot] === "crossbow" ? "crossbow:evolved" :
         build.evolutions[slot] || (slot === "blaster" && player.classType === "guardian" ? "crossbow" : slot));
       const activeAbilities = ["grenade", "volley", "nova", "guardianPulse", "citadelBallista", "mageEcho", "echoSet", "counter", "chainReaction"]
@@ -254,14 +302,21 @@ ensureSurvivorGame();
         efficiency[id] = [rounded(build.damageBySource[id]), rounded(active), level];
       }
       const outcome = game._runVictory ? "win" : player.hp <= 0 ? "loss" : "ended";
-      const run = { id: live.id, at: Date.now(), classType: player.classType, specialization: build.specialization,
-        mode, difficulty: selection.difficulty || "normal", location: selection.location || sg.Locations.defaultId,
+      const run: any = {
+        id: live.id,
+        at: Date.now(),
+        classType: player.classType,
+        specialization: build.specialization,
+        mode,
+        difficulty: selection.difficulty || "normal",
+        location: selection.location || locations.defaultId,
         challenge: selection.challenge, outcome, time: rounded(game.survivalTime), wave: snapshot.wave, level: player.level,
         kills: number(mission.counters.kill), bosses: number(mission.counters.boss), minis: number(mission.counters.mini),
         damage: rounded(damage), incoming: rounded(live.incoming), healed: rounded(live.healed),
         tasks: number(mission.counters.activity), events: sum(Object.values(activity.events)), xp: rounded(mission.counters.xp),
         coins: coins + live.bossCoins, cause: outcome === "loss" ? live.cause : null, personal: [],
-        detail: { efficiency, build: this.snapshotBuild(build), activity, loot: [...live.loot.values()] } };
+        detail: { efficiency, build: this.snapshotBuild(build), activity, loot: [...live.loot.values()] },
+      };
       const records = mergeRecords(state.legacy?.records, state.records);
       for (const id of ["overall", ...recordDimensions.map((dim) => `${dim}:${run[dim]}`)]) {
         const previous = records[id] || {};
@@ -273,11 +328,17 @@ ensureSurvivorGame();
           }
         }
       }
-      const device = state.devices[this.device] ||= { count: 0, totals: {}, classes: {}, specs: {} };
+      const device = (state.devices[this.device] ||= { count: 0, totals: {}, classes: {}, specs: {} }) as any;
       device.count++;
-      const totals = { ...run, evolutions: Object.keys(build.evolutions).length, wins: Number(outcome === "win"),
-        finite: Number(mode !== "survival"), finiteWins: Number(outcome === "win" && mode !== "survival") };
-      for (const metric of lifetimeMetrics) device.totals[metric] = rounded(number(device.totals[metric]) + number(totals[metric]));
+      const totals: any = {
+        ...run,
+        evolutions: Object.keys(build.evolutions).length,
+        wins: Number(outcome === "win"),
+        finite: Number(mode !== "survival"),
+        finiteWins: Number(outcome === "win" && mode !== "survival"),
+      };
+      for (const metric of lifetimeMetrics)
+        device.totals[metric] = rounded(number(device.totals[metric]) + number(totals[metric]));
       device.classes[run.classType] = number(device.classes[run.classType]) + 1;
       if (run.specialization) device.specs[run.specialization] = number(device.specs[run.specialization]) + 1;
       state.recent = [run, ...state.recent].slice(0, historyLimit);
@@ -285,10 +346,10 @@ ensureSurvivorGame();
       this.current = run;
     }
 
-    bonus(id, coins) {
+    bonus(id: string, coins: number) {
       if (!id || id !== this.current?.id || this.current.ad !== undefined) return false;
       this.syncLocalHistory();
-      const stored = this.state().recent.find((run) => run.id === id);
+      const stored = this.state().recent.find((run: any) => run.id === id);
       if (stored?.ad !== undefined) return false;
       if (stored) stored.ad = coins;
       this.current.ad = coins;
@@ -297,13 +358,16 @@ ensureSurvivorGame();
 
     overview() {
       const { legacy, devices, records } = this.state();
-      const totals = { ...legacy?.totals, runs: sum(Object.values(legacy?.uses || {})) };
-      const uses = { ...legacy?.uses }, specs = {};
-      for (const device of Object.values(devices)) {
+      const totals: any = { ...legacy?.totals, runs: sum(Object.values(legacy?.uses || {})) };
+      const uses: Record<string, number> = { ...(legacy?.uses as Record<string, number>) };
+      const specs: Record<string, number> = {};
+      for (const device of Object.values(devices) as any[]) {
         totals.runs += device.count;
-        for (const metric of lifetimeMetrics) totals[metric] = number(totals[metric]) + number(device.totals[metric]);
-        for (const [id, value] of Object.entries(device.classes)) uses[id] = number(uses[id]) + value;
-        for (const [id, value] of Object.entries(device.specs)) specs[id] = number(specs[id]) + value;
+        for (const metric of lifetimeMetrics)
+          totals[metric] = number(totals[metric]) + number(device.totals[metric]);
+        for (const [id, value] of Object.entries(device.classes))
+          uses[id] = number(uses[id]) + number(value);
+        for (const [id, value] of Object.entries(device.specs)) specs[id] = number(specs[id]) + number(value);
       }
       return { totals, uses, specs, records: mergeRecords(legacy?.records, records), legacy };
     }
