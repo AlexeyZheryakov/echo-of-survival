@@ -9,7 +9,7 @@
 | Фаза | Что делаем | Критерий готовности |
 |------|------------|---------------------|
 | **0** | AGENTS, docs, skills, rules, пустые `src/*` | агент знает слои и запреты |
-| **1** | Vite + React + TS scaffold; legacy уходит в `legacy/` или остаётся в корне до переноса | `npm run dev` открывает shell |
+| **1** | Vite + React + TS scaffold; legacy-исходники в `legacy/`; shell + LoadingScreen | `npm run dev` / `npm run build` ок |
 | **2** | React-оболочка + bridge на remaster engine | remaster стартует из Vite без поломки меню / SDK |
 | **3** | Порт `core/` → `src/meta` + `shared` (ESM/TS) | meta на TS; save keys совместимы |
 | **4** | Extraction: utils → entities → systems → GameSession в `src/game/` | бой в `src/game/`, без React imports |

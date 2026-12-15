@@ -9,7 +9,7 @@
 - **Чистый TypeScript + canvas** — игровой цикл, бой, спавн (без React в hot path)
 - **Гибрид** UI / engine; миграция **strangler**; приоритет **remaster**, classic позже
 
-Пока фаза 0: каркас папок и правил. Legacy-код ещё в корне (`game.js`, `classic/`, `core/`, `*.css`) — переедет в `legacy/` на фазе 1+.
+Фаза 1: Vite + React + TS shell в корне (`npm run dev`). Legacy-исходники — в [`legacy/`](legacy/). Ассеты remaster — корневой `assets/`.
 
 ## Куда идти за деталями
 
