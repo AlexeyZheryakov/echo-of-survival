@@ -1,6 +1,7 @@
 // @ts-nocheck
 /** Auto-ported from legacy/core/Arena.js — behavior preserved for strangler phase 3. */
 import { ensureSurvivorGame } from "@meta/survivorGameBridge";
+import { clamp, distance } from "@shared/math";
 
 ensureSurvivorGame();
 
@@ -9,8 +10,6 @@ ensureSurvivorGame();
   const TAU = Math.PI * 2;
   const phaseHealth = [.65, .30];
   const miniFirstWave = 5;
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const point = ({ x, y }) => ({ x, y });
   const attackNames = {
     shock: ["Ударная волна", "Shockwave"], rockets: ["Ракетный залп", "Rocket barrage"],

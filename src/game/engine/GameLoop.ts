@@ -1,8 +1,13 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
+type UpdateFn = (deltaTime: number, rawDelta: number) => void;
 
 class GameLoop {
-  constructor(update) {
+  update: UpdateFn;
+  lastTime: number;
+  frameId: number | null;
+  isRunning: boolean;
+  boundTick: (timestamp: number) => void;
+
+  constructor(update: UpdateFn) {
     this.update = update;
     this.lastTime = 0;
     this.frameId = null;
@@ -10,7 +15,7 @@ class GameLoop {
     this.boundTick = this.tick.bind(this);
   }
 
-  start() {
+  start(): void {
     if (this.isRunning) {
       return;
     }
@@ -20,7 +25,7 @@ class GameLoop {
     this.frameId = requestAnimationFrame(this.boundTick);
   }
 
-  stop() {
+  stop(): void {
     this.isRunning = false;
 
     if (this.frameId !== null) {
@@ -29,7 +34,7 @@ class GameLoop {
     }
   }
 
-  tick(timestamp) {
+  tick(timestamp: number): void {
     if (!this.isRunning) {
       return;
     }
@@ -42,6 +47,5 @@ class GameLoop {
     this.frameId = requestAnimationFrame(this.boundTick);
   }
 }
-
 
 export { GameLoop };

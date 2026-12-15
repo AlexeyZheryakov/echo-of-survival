@@ -1,8 +1,81 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
+type EnemyConfig = {
+  radius?: number;
+  speed?: number;
+  hp?: number;
+  damage?: number;
+  xpValue?: number;
+  coinValue?: number;
+  color?: string;
+  type?: string;
+  isBoss?: boolean;
+  damageTakenMultiplier?: number;
+  behavior?: string;
+  preferredRange?: number;
+  abilityCooldownMin?: number;
+  abilityCooldownMax?: number;
+  artilleryDamage?: number;
+};
+
+type HitOptions = {
+  bossAdFactor?: number;
+  [key: string]: unknown;
+};
+
+type GameForEnemyDamage = {
+  bossAdDamageMultiplier?: number;
+  spawnSystem?: { waveBoss?: Enemy };
+  activities?: { modifier: (key: string) => number };
+  player?: {
+    combatBuild?: {
+      hit: (
+        enemy: Enemy,
+        damage: number,
+        source: string,
+        options?: HitOptions,
+      ) => number;
+    };
+  };
+};
 
 class Enemy {
-  constructor(x, y, config = {}) {
+  x: number;
+  y: number;
+  radius: number;
+  speed: number;
+  hp: number;
+  maxHp: number;
+  damage: number;
+  xpValue: number;
+  coinValue: number;
+  color: string;
+  type: string;
+  isBoss: boolean;
+  damageTakenMultiplier: number;
+  behavior: string;
+  preferredRange: number;
+  abilityCooldownMin: number;
+  abilityCooldownMax: number;
+  artilleryDamage: number;
+  abilityTimer: number;
+  chargeWindup: number;
+  chargeTimer: number;
+  chargeAngle: number;
+  teleportWindup: number;
+  teleportTarget: { x: number; y: number } | null;
+  rangedAttackTimer: number;
+  strafeDirection: number;
+  bossPhase: number;
+  bossAttackIndex: number;
+  bossFightTime: number;
+  bossTeleportTimer: number;
+  bossTeleportTarget: { x: number; y: number } | null;
+  enraged: boolean;
+  currentAngle: number;
+  attackTimer: number;
+  attackInterval: number;
+  arenaDamageMultiplier?: () => number;
+
+  constructor(x: number, y: number, config: EnemyConfig = {}) {
     this.x = x;
     this.y = y;
     this.radius = config.radius ?? 16;
@@ -20,7 +93,7 @@ class Enemy {
     this.preferredRange = config.preferredRange ?? 0;
     this.abilityCooldownMin = config.abilityCooldownMin ?? 5;
     this.abilityCooldownMax = config.abilityCooldownMax ?? 8;
-    this.artilleryDamage = config.artilleryDamage ?? .72;
+    this.artilleryDamage = config.artilleryDamage ?? 0.72;
     this.abilityTimer = this.randomAbilityCooldown(0.45, 1);
     this.chargeWindup = 0;
     this.chargeTimer = 0;
@@ -40,18 +113,27 @@ class Enemy {
     this.attackInterval = 2.2;
   }
 
-  randomAbilityCooldown(minScale = 1, maxScale = 1) {
+  randomAbilityCooldown(minScale = 1, maxScale = 1): number {
     const min = this.abilityCooldownMin * minScale;
     const max = this.abilityCooldownMax * maxScale;
     return min + Math.random() * Math.max(0, max - min);
   }
 
-  takeDamage(amount, source = "other", options) {
-    const game = window.game;
-    const activeMainBoss = this.isBoss && game?.spawnSystem?.waveBoss === this && !this.isDead();
+  takeDamage(
+    amount: number,
+    source = "other",
+    options?: HitOptions,
+  ): number {
+    const game = (window as Window & { game?: GameForEnemyDamage }).game;
+    const activeMainBoss =
+      this.isBoss && game?.spawnSystem?.waveBoss === this && !this.isDead();
     const bossBoost = activeMainBoss ? game.bossAdDamageMultiplier : 1;
-    const damage = amount * this.damageTakenMultiplier * (this.arenaDamageMultiplier?.() ?? 1)
-      * (game?.activities?.modifier("damage") ?? 1) * (bossBoost ?? 1);
+    const damage =
+      amount *
+      this.damageTakenMultiplier *
+      (this.arenaDamageMultiplier?.() ?? 1) *
+      (game?.activities?.modifier("damage") ?? 1) *
+      (bossBoost ?? 1);
     const build = game?.player?.combatBuild;
     if (build) {
       options ||= {};
@@ -62,10 +144,9 @@ class Enemy {
     return damage;
   }
 
-  isDead() {
+  isDead(): boolean {
     return this.hp <= 0;
   }
 }
-
 
 export { Enemy };

@@ -1,14 +1,15 @@
-// @ts-nocheck — extracted from remasterGame (rewrite)
-import { circlesOverlap, clamp, distance } from "@shared/math";
-
 class XPOrb {
-  constructor(x, y, value) {
+  x: number;
+  y: number;
+  radius: number;
+  value: number;
+
+  constructor(x: number, y: number, value: number) {
     this.x = x;
     this.y = y;
     this.radius = 8;
     this.value = value;
   }
 }
-
 
 export { XPOrb };
