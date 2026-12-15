@@ -9,7 +9,7 @@
 - **Чистый TypeScript + canvas** — игровой цикл, бой, спавн (без React в hot path)
 - **Гибрид** UI / engine; миграция **strangler**; приоритет **remaster**, classic позже
 
-Фаза 3: React boot → `installPortedMeta(edition)` → `edition.js`. Весь `legacy/core/` подключён из `src/meta/` (+ `src/meta/ports/`). Движок `game.js` ещё legacy (фаза 4).
+Фаза 4: remaster engine в `src/game/ports/remasterGame.ts`, meta в `src/meta/`. Classic `game.js` ещё в legacy (фаза 5).
 
 ## Куда идти за деталями
 

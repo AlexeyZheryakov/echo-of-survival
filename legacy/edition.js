@@ -43,6 +43,13 @@
       document.head.append(script);
       return;
     }
+    const src = script.getAttribute("src") || "";
+    // Phase 4: remaster engine ships from Vite bundle instead of /legacy/game.js
+    if (/\/legacy\/game\.js(?:\?|$)/.test(src) || src.endsWith("/legacy/game.js") || src === "/legacy/game.js") {
+      if (typeof window.__echoLoadRemasterGame === "function") {
+        return window.__echoLoadRemasterGame();
+      }
+    }
     if (source.hasAttribute("async")) {
       document.head.append(script);
       return;

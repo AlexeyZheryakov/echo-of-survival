@@ -2,6 +2,12 @@
 
 Краткие зафиксированные решения. Новые — добавлять сверху.
 
+## ADR-007 — Phase 4 remaster engine via Vite
+
+**Решение:** `legacy/game.js` портирован в `src/game/ports/remasterGame.ts`; `edition.js` вызывает `window.__echoLoadRemasterGame` вместо script tag.  
+**Почему:** движок в бандле Vite без переписывания 13k LOC за один заход; GameSession — тонкий фасад.  
+**Дата:** 2026-12-15.
+
 ## ADR-006 — Phase 3 dual-publish meta
 
 **Решение:** портированные meta-модули ставятся на `window.SurvivorGame` до `edition.js`; legacy-скрипт пропускается, если флаг уже есть.  

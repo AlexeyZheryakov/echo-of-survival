@@ -1,3 +1,4 @@
+import { registerEngineLoader } from "@game/registerEngineLoader";
 import { installPortedMeta } from "@meta/installPortedMeta";
 import {
   EDITION_STORAGE_KEY,
@@ -66,6 +67,7 @@ function loadScript(src: string): Promise<void> {
 export async function bootLegacyGame(): Promise<void> {
   const edition = ensureDefaultEdition("remaster");
   document.body.classList.add("app-loading");
+  registerEngineLoader();
   await installPortedMeta(edition);
   await loadStylesheet("/legacy/loading-screen.css");
   await loadScript("/legacy/edition.js");
