@@ -1,0 +1,64 @@
+const EDITION_KEY = "echo-graphics-style-v1";
+
+export type GraphicsEdition = "classic" | "remaster";
+
+function readForcedEdition(): GraphicsEdition | null {
+  const value = new URL(location.href).searchParams.get("edition");
+  return value === "classic" || value === "remaster" ? value : null;
+}
+
+/** Prefer remaster for Vite bridge when user has no saved preference. */
+export function ensureDefaultEdition(fallback: GraphicsEdition = "remaster"): GraphicsEdition {
+  const forced = readForcedEdition();
+  if (forced) return forced;
+
+  try {
+    const saved = localStorage.getItem(EDITION_KEY);
+    if (saved === "classic" || saved === "remaster") return saved;
+    localStorage.setItem(EDITION_KEY, fallback);
+  } catch {
+    /* ignore quota / private mode */
+  }
+
+  const url = new URL(location.href);
+  if (!url.searchParams.has("edition")) {
+    url.searchParams.set("edition", fallback);
+    history.replaceState(null, "", url);
+  }
+  return fallback;
+}
+
+function loadStylesheet(href: string): Promise<void> {
+  const existing = document.querySelector<HTMLLinkElement>(`link[href="${href}"]`);
+  if (existing) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.addEventListener("load", () => resolve(), { once: true });
+    link.addEventListener("error", () => resolve(), { once: true });
+    document.head.append(link);
+  });
+}
+
+function loadScript(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`Could not load ${src}`));
+    document.head.append(script);
+  });
+}
+
+/**
+ * Hands the document over to legacy edition.js (strangler phase 2).
+ * React loading markup must expose #loadingScreen for EchoEdition.mount.
+ */
+export async function bootLegacyGame(): Promise<void> {
+  ensureDefaultEdition("remaster");
+  document.body.classList.add("app-loading");
+  await loadStylesheet("/legacy/loading-screen.css");
+  await loadScript("/legacy/edition.js");
+}

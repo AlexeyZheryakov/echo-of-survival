@@ -15,6 +15,14 @@
     (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
   document.documentElement.classList.toggle("echo-phone", phone);
 
+  // Vite bridge: code lives under /legacy/, art under /assets/ (and /classic → legacy/classic).
+  const legacyRoot = new URL("/legacy/", location.origin);
+  const siteRoot = new URL("/", location.origin);
+
+  function legacyUrl(src) {
+    return new URL(String(src).replace(/^\.\//, ""), legacyRoot).href;
+  }
+
   function switchMode(nextMode) {
     if (nextMode === mode) return;
 
@@ -50,17 +58,19 @@
     const source = new DOMParser().parseFromString(markup, "text/html");
     document.documentElement.lang = source.documentElement.lang || "ru";
     const base = document.createElement("base");
-    base.href = new URL(classic ? "./classic/" : "./", page).href;
+    // Site root so ./assets and ./classic/assets resolve via Vite static maps.
+    base.href = siteRoot.href;
     document.head.prepend(base);
     // Keep the viewport declaration from the entry page only.
-    document.querySelector("meta[name=viewport]").remove();
-    document.querySelector("title").remove();
+    document.querySelector("meta[name=viewport]")?.remove();
+    document.querySelector("title")?.remove();
     const scripts = [...source.querySelectorAll("script")];
     const loadingScreen = document.getElementById("loadingScreen");
     const styles = [];
     for (const element of source.head.children) {
       if (element.tagName === "SCRIPT" || element.hasAttribute("charset")) continue;
       if (element.getAttribute("href") === "./loading-screen.css") continue;
+      if (element.getAttribute("href") === "/legacy/loading-screen.css") continue;
       const copy = document.importNode(element, true);
       if (copy.rel === "stylesheet" && !copy.hasAttribute("disabled")) {
         styles.push(new Promise((resolve) => {
@@ -81,7 +91,7 @@
       if (phone) {
         const touchStyles = document.createElement("link");
         touchStyles.rel = "stylesheet";
-        touchStyles.href = new URL("./mobile.css", page).href;
+        touchStyles.href = legacyUrl("./mobile.css");
         styles.push(new Promise((resolve) => {
           touchStyles.addEventListener("load", resolve, { once: true });
           touchStyles.addEventListener("error", resolve, { once: true });
@@ -94,7 +104,7 @@
       if (rotatePrompt) document.body.append(rotatePrompt);
       const touchLayout = document.createElement("link");
       touchLayout.rel = "stylesheet";
-      touchLayout.href = new URL("./phone-layout.css", page).href;
+      touchLayout.href = legacyUrl("./phone-layout.css");
       styles.push(new Promise((resolve) => {
         touchLayout.addEventListener("load", resolve, { once: true });
         touchLayout.addEventListener("error", resolve, { once: true });
@@ -117,7 +127,7 @@
       document.getElementById("startRunButton").after(extras);
     }
     const loadingScript = document.createElement("script");
-    loadingScript.src = new URL("./ui/LoadingScreen.js", page).href;
+    loadingScript.src = legacyUrl("./ui/LoadingScreen.js");
     await runScript(loadingScript);
     await Promise.all(styles);
     for (const script of scripts) await runScript(script);
@@ -159,7 +169,7 @@
   async function start() {
     function load(src) {
       const script = document.createElement("script");
-      script.setAttribute("src", new URL(src, page).href);
+      script.setAttribute("src", legacyUrl(src));
       return runScript(script);
     }
 
@@ -197,4 +207,3 @@
 
   start().catch(fail);
 })();
-

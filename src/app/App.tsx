@@ -1,44 +1,63 @@
 import { useEffect, useState } from "react";
-import { LoadingScreen } from "@ui/LoadingScreen";
+import { bootLegacyGame } from "@app/bootLegacyGame";
 
-type AppPhase = "loading" | "ready";
+type BootState = "booting" | "handed-off" | "error";
 
 /**
- * Phase 1 shell: loading → placeholder hub.
- * Legacy remaster bridge lands in phase 2.
+ * Phase 2: mount legacy-compatible loading DOM, then load edition.js.
+ * Legacy takes over document.body after EchoEdition.mount.
  */
 export function App() {
-  const [phase, setPhase] = useState<AppPhase>("loading");
-  const [progress, setProgress] = useState(0);
+  const [state, setState] = useState<BootState>("booting");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let frame = 0;
-    let raf = 0;
-    const tick = () => {
-      frame += 1;
-      const next = Math.min(100, Math.round((frame / 40) * 100));
-      setProgress(next);
-      if (next >= 100) {
-        setPhase("ready");
-        return;
-      }
-      raf = window.requestAnimationFrame(tick);
+    let cancelled = false;
+    bootLegacyGame()
+      .then(() => {
+        if (!cancelled) setState("handed-off");
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.error(err);
+        setError(err instanceof Error ? err.message : String(err));
+        setState("error");
+      });
+    return () => {
+      cancelled = true;
     };
-    raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
   }, []);
 
-  if (phase === "loading") {
-    return <LoadingScreen progress={progress} />;
+  if (state === "error") {
+    return (
+      <main className="app-shell-placeholder">
+        <h1>Не удалось загрузить игру</h1>
+        <p>{error}</p>
+        <p className="app-shell-placeholder__hint">Обновите страницу или проверьте /legacy/edition.js</p>
+      </main>
+    );
   }
 
   return (
-    <main className="app-shell-placeholder">
-      <h1>Эхо выживания</h1>
-      <p>Vite + React + TypeScript shell готов.</p>
-      <p className="app-shell-placeholder__hint">
-        Фаза 2: подключение legacy remaster engine.
-      </p>
-    </main>
+    <section
+      id="loadingScreen"
+      className="loading-screen"
+      aria-labelledby="loadingTitle"
+    >
+      <div className="loading-screen-panel">
+        <div className="loading-screen-heading">
+          <h1 id="loadingTitle">Загрузка игры</h1>
+          <span id="loadingPercent" aria-hidden="true">
+            0%
+          </span>
+        </div>
+        <progress
+          id="loadingProgress"
+          max={100}
+          value={0}
+          aria-labelledby="loadingTitle"
+        />
+      </div>
+    </section>
   );
 }

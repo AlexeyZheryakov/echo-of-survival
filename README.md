@@ -6,10 +6,12 @@
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # http://127.0.0.1:5173 — React boot → legacy игра
 npm run build
 npm run preview
 ```
+
+По умолчанию открывается **remaster** (`?edition=remaster`). Classic: `?edition=classic`.
 
 ## Документация для агентов
 

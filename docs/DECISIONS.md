@@ -2,6 +2,12 @@
 
 Краткие зафиксированные решения. Новые — добавлять сверху.
 
+## ADR-005 — Phase 2 legacy bridge
+
+**Решение:** React только bootит `#loadingScreen` и грузит `/legacy/edition.js`; Vite-плагин отдаёт `legacy/`, `assets/`, map `/classic` и `/legacy/assets`.  
+**Почему:** минимальный diff, игра снова играбельна без порта `game.js`.  
+**Дата:** 2026-12-15.
+
 ## ADR-004 — Skills в репозитории
 
 **Решение:** game-studio-* и `echo-migration` лежат в `.cursor/skills/` проекта.  

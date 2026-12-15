@@ -10,7 +10,7 @@
 |------|------------|---------------------|
 | **0** | AGENTS, docs, skills, rules, пустые `src/*` | агент знает слои и запреты |
 | **1** | Vite + React + TS scaffold; legacy-исходники в `legacy/`; shell + LoadingScreen | `npm run dev` / `npm run build` ок |
-| **2** | React-оболочка + bridge на remaster engine | remaster стартует из Vite без поломки меню / SDK |
+| **2** | React boot → `/legacy/edition.js`; Vite отдаёт `legacy/` + `assets/` (+ `/classic` map) | `npm run dev` грузит меню remaster/classic |
 | **3** | Порт `core/` → `src/meta` + `shared` (ESM/TS) | meta на TS; save keys совместимы |
 | **4** | Extraction: utils → entities → systems → GameSession в `src/game/` | бой в `src/game/`, без React imports |
 | **5** | Classic через edition flag; удаление `legacy/` | один движок; монолиты вырезаны |

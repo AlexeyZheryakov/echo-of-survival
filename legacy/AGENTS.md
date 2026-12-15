@@ -4,14 +4,12 @@
 
 Временное хранилище / зона старого кода до завершения strangler.
 
-**Сейчас (фаза 1):** сюда перенесены старые исходники игры:
+**Сейчас (фаза 2):** исходники здесь; Vite + React bootят через `/legacy/edition.js`.
 
-- `legacy/index.html`, `edition.js`, `remaster-entry.js`, `game.js`
-- `legacy/classic/`, `legacy/core/`, `legacy/ui/`
-- CSS рядом с ними
-
-Ассеты remaster пока в корневом `assets/` (подключим через Vite/public на фазе 2).  
-Запуск старого entry из `legacy/` без правки путей может требовать локального static-server с корнем репо — целевой путь: bridge из React (фаза 2).
+- Код/CSS: URL `/legacy/...` (см. `edition.js`, patched entry)
+- Ассеты remaster: корневой `assets/` → URL `/assets/...`
+- Classic art: URL `/classic/...` → файлы `legacy/classic/`
+- Плагин: `vite.legacy-static.ts`
 
 ## Можно
 

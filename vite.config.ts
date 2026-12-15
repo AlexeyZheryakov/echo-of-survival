@@ -1,13 +1,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath, URL } from "node:url";
+import { echoLegacyStatic } from "./vite.legacy-static";
 
 const src = (segment: string) =>
   fileURLToPath(new URL(`./src/${segment}`, import.meta.url));
 
 export default defineConfig({
-  plugins: [react()],
-  // Game art stays in repo-root `assets/` until phase 2 bridge; not Vite publicDir yet.
+  plugins: [react(), echoLegacyStatic()],
   resolve: {
     alias: {
       "@app": src("app"),
@@ -19,6 +19,7 @@ export default defineConfig({
     },
   },
   server: {
+    host: "127.0.0.1",
     port: 5173,
     open: false,
   },

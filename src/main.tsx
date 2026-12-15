@@ -1,4 +1,3 @@
-import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@app/App";
 import "@app/styles.css";
@@ -8,8 +7,5 @@ if (!root) {
   throw new Error("Root element #root not found");
 }
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// No StrictMode: legacy edition.js must boot exactly once.
+createRoot(root).render(<App />);
