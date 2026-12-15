@@ -2,6 +2,12 @@
 
 Краткие зафиксированные решения. Новые — добавлять сверху.
 
+## ADR-006 — Phase 3 dual-publish meta
+
+**Решение:** портированные meta-модули ставятся на `window.SurvivorGame` до `edition.js`; legacy-скрипт пропускается, если флаг уже есть.  
+**Почему:** игра остаётся на legacy bootstrap, но конфиги/часть meta уже в TS без big-bang.  
+**Дата:** 2026-12-15.
+
 ## ADR-005 — Phase 2 legacy bridge
 
 **Решение:** React только bootит `#loadingScreen` и грузит `/legacy/edition.js`; Vite-плагин отдаёт `legacy/`, `assets/`, map `/classic` и `/legacy/assets`.  

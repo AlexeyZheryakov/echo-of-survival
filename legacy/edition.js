@@ -167,22 +167,24 @@
   }
   window.EchoEdition = { mode, switchMode, mount: markup => mount(markup).catch(fail) };
   async function start() {
-    function load(src) {
+    const sg = () => window.SurvivorGame || {};
+    function load(src, already) {
+      if (already && sg()[already]) return Promise.resolve();
       const script = document.createElement("script");
       script.setAttribute("src", legacyUrl(src));
       return runScript(script);
     }
 
-    await load("./core/RunModeConfig.js");
-    await load("./core/Locations.js");
+    await load("./core/RunModeConfig.js", "RunModeConfig");
+    await load("./core/Locations.js", "Locations");
     if (!classic) await load("./core/ArenaArt.js");
     await load("./core/Arena.js");
-    await load("./core/RunReportsState.js");
+    await load("./core/RunReportsState.js", "RunReportsState");
     if (!classic) {
       await load("./core/RemasterInterface.js");
-      await load("./core/PlayerCombatAtlases.js");
+      await load("./core/PlayerCombatAtlases.js", "PlayerCombatAtlases");
       await load("./core/PlayerCombatArt.js");
-      await load("./core/TurretMuzzlePoints.js");
+      await load("./core/TurretMuzzlePoints.js", "TurretMuzzle");
       await load("./core/RunActivitiesConfig.js");
       await load("./core/RunActivities.js");
       await load("./core/SpecializationConfig.js");
@@ -200,7 +202,7 @@
       await load("./core/RunReports.js");
       await load("./core/RunReportsUI.js");
     }
-    await load("./core/WaveBreakAds.js");
+    await load("./core/WaveBreakAds.js", "WaveBreakAds");
     await load(classic ? "./classic/entry.js" : "./remaster-entry.js");
     await load("./core/RunModes.js");
   }

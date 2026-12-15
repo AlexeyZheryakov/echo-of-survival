@@ -19,4 +19,6 @@
 
 ## Миграция
 
-См. [docs/MIGRATION.md](../../docs/MIGRATION.md) — фаза 3. Источник: корневой `core/` (пока не перенесён в `legacy/`).
+См. [docs/MIGRATION.md](../../docs/MIGRATION.md) — фаза 3. Источник: `legacy/core/`.
+
+Новый порт: ESM + `installX()` → `window.SurvivorGame`, добавить флаг в `edition.js` `load(src, flag)` и в `installPortedMeta`. Save keys не менять.

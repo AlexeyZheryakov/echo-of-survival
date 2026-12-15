@@ -1,10 +1,17 @@
-const EDITION_KEY = "echo-graphics-style-v1";
+import { installPortedMeta } from "@meta/installPortedMeta";
+import {
+  EDITION_STORAGE_KEY,
+  isGraphicsEdition,
+  type GraphicsEdition,
+} from "@shared/edition";
 
-export type GraphicsEdition = "classic" | "remaster";
+export type { GraphicsEdition };
+
+const EDITION_KEY = EDITION_STORAGE_KEY;
 
 function readForcedEdition(): GraphicsEdition | null {
   const value = new URL(location.href).searchParams.get("edition");
-  return value === "classic" || value === "remaster" ? value : null;
+  return isGraphicsEdition(value) ? value : null;
 }
 
 /** Prefer remaster for Vite bridge when user has no saved preference. */
@@ -14,7 +21,7 @@ export function ensureDefaultEdition(fallback: GraphicsEdition = "remaster"): Gr
 
   try {
     const saved = localStorage.getItem(EDITION_KEY);
-    if (saved === "classic" || saved === "remaster") return saved;
+    if (isGraphicsEdition(saved)) return saved;
     localStorage.setItem(EDITION_KEY, fallback);
   } catch {
     /* ignore quota / private mode */
@@ -59,6 +66,7 @@ function loadScript(src: string): Promise<void> {
 export async function bootLegacyGame(): Promise<void> {
   ensureDefaultEdition("remaster");
   document.body.classList.add("app-loading");
+  installPortedMeta();
   await loadStylesheet("/legacy/loading-screen.css");
   await loadScript("/legacy/edition.js");
 }

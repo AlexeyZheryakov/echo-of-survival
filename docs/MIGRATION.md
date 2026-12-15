@@ -11,7 +11,7 @@
 | **0** | AGENTS, docs, skills, rules, пустые `src/*` | агент знает слои и запреты |
 | **1** | Vite + React + TS scaffold; legacy-исходники в `legacy/`; shell + LoadingScreen | `npm run dev` / `npm run build` ок |
 | **2** | React boot → `/legacy/edition.js`; Vite отдаёт `legacy/` + `assets/` (+ `/classic` map) | `npm run dev` грузит меню remaster/classic |
-| **3** | Порт `core/` → `src/meta` + `shared` (ESM/TS) | meta на TS; save keys совместимы |
+| **3** | Порт `core/` → `src/meta` + `shared` (ESM/TS); dual-publish на `window.SurvivorGame` | meta на TS; save keys совместимы; edition.js skip флагов |
 | **4** | Extraction: utils → entities → systems → GameSession в `src/game/` | бой в `src/game/`, без React imports |
 | **5** | Classic через edition flag; удаление `legacy/` | один движок; монолиты вырезаны |
 
@@ -21,6 +21,20 @@
 - Yandex Games SDK (`/sdk.js`, leaderboards, payments)
 - Rewarded / interstitial / wave-break ads
 - Поведение revive и game-over rewards
+
+## Фаза 3 — уже на TS (остальное пока legacy/core)
+
+| Модуль | Путь |
+|--------|------|
+| RunModeConfig | `src/meta/runModeConfig.ts` |
+| Locations | `src/meta/locations.ts` |
+| RunReportsState | `src/meta/runReportsState.ts` |
+| PlayerCombatAtlases | `src/meta/playerCombatAtlases.ts` |
+| TurretMuzzle | `src/meta/turretMuzzle.ts` |
+| WaveBreakAds / AutomaticAdPacing | `src/meta/waveBreakAds.ts` |
+| shared | `src/shared/math.ts`, `edition.ts`, `locale.ts` |
+
+Установка: `installPortedMeta()` в `bootLegacyGame` до `edition.js`.
 
 ## Карта legacy → target
 
