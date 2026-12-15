@@ -18,3 +18,7 @@
 ## Dev
 
 Без `/sdk.js` приложение должно деградировать мягко (mock), не падать на старте.
+
+## Save
+
+Ключи и merge — только через `src/platform/save/*` и [docs/SAVE_CONTRACT.md](../../docs/SAVE_CONTRACT.md). Не менять ключи.

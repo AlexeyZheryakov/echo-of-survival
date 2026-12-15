@@ -15,5 +15,6 @@ export function circlesOverlap(
   a: { x: number; y: number; radius: number },
   b: { x: number; y: number; radius: number },
 ): boolean {
-  return distance(a, b) < a.radius + b.radius;
+  // Match remaster engine: inclusive edge collision.
+  return distance(a, b) <= a.radius + b.radius;
 }

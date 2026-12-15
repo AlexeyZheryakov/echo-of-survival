@@ -25,9 +25,9 @@
 
 → `src/shared`, `src/meta`, при необходимости `src/platform`
 
-## Фаза 4–5
+## Rewrite
 
-- Remaster: `src/game/ports/remasterGame.ts`
-- Classic: `src/game/ports/classicGame.ts`
-- Загрузка: `registerEngineLoader` → перехват в `edition.js`
+- Донор: `ports/remasterGame.ts` (сжимаем)
+- Typed: `world.ts`, дальше `entities/`, `systems/`
+- Сейвы: `@platform/save` + SAVE_CONTRACT
 - Фасад: `GameSession.ts`
