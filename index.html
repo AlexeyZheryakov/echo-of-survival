@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070806" />
+    <title>Wake Up: Пациент 13</title>
+    <script>
+      (() => {
+        const params = new URLSearchParams(window.location.search);
+        const forcedMode = params.get("mode");
+        const detectMode = () => {
+          if (forcedMode === "mobile" || forcedMode === "desktop") return forcedMode;
+          const width = Math.round(window.visualViewport?.width || window.innerWidth);
+          const height = Math.round(window.visualViewport?.height || window.innerHeight);
+          const coarse = window.matchMedia("(pointer: coarse)").matches;
+          const touch = navigator.maxTouchPoints > 0;
+
+          if (width <= 767) return "mobile";
+          if (width >= 1024 && !(coarse && touch && width < 1180 && height >= width)) return "desktop";
+          if (width >= 900 && width > height) return "desktop";
+          return "mobile";
+        };
+
+        window.PATIENT13_DETECT_MODE = detectMode;
+        window.PATIENT13_MODE = detectMode();
+        document.documentElement.dataset.mode = window.PATIENT13_MODE;
+
+        if (!forcedMode) {
+          let resizeTimer = 0;
+          const updateMode = () => {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(() => {
+              if (detectMode() !== window.PATIENT13_MODE) window.location.reload();
+            }, 250);
+          };
+          window.addEventListener("resize", updateMode, { passive: true });
+          window.addEventListener("orientationchange", updateMode, { passive: true });
+          window.visualViewport?.addEventListener("resize", updateMode, { passive: true });
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app-root"></div>
+
+    <template id="desktop-template">
+      <div class="game-shell" id="app">
+        <header class="top-bar">
+          <div class="game-title">WAKE UP: ПАЦИЕНТ 13</div>
+          <h1 class="room-title" id="room-title">ПАЛАТА</h1>
+          <div class="top-actions">
+            <button class="language-button" id="language-button" type="button">RU</button>
+            <button class="sound-button" id="sound-button" type="button">ЗВУК</button>
+            <button class="store-button" id="store-button" type="button">МАГАЗИН</button>
+            <button class="menu-button" id="menu-button" type="button" aria-label="Открыть меню">
+              <span></span>
+              <span></span>
+              <span></span>
+            </button>
+          </div>
+        </header>
+
+        <main class="scene-wrap">
+          <section class="scene" id="scene" aria-label="Игровая сцена">
+            <img
+              class="scene-image"
+              id="scene-image"
+              src="assets/palata.jpg"
+              alt="ПАЛАТА"
+              width="1672"
+              height="941"
+              decoding="async"
+              fetchpriority="high"
+            />
+            <div class="scene-labels" id="scene-labels"></div>
+            <div class="hotspots" id="hotspots"></div>
+            <button class="back-button" id="back-button" type="button" hidden>НАЗАД</button>
+            <button class="hint-button" id="hint-button" type="button" hidden>Подсказка</button>
+            <div class="scene-note" id="scene-note" aria-live="polite" hidden></div>
+          </section>
+        </main>
+
+        <footer class="inventory-panel" aria-label="Инвентарь">
+          <div class="inventory-head">
+            <span id="inventory-title">ИНВЕНТАРЬ</span>
+            <span id="selected-item">Выбрано: ничего</span>
+          </div>
+          <div class="inventory-slots" id="inventory-slots"></div>
+        </footer>
+      </div>
+
+      <div class="dialog-backdrop" id="dialog-backdrop" hidden>
+        <article class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <h2 id="dialog-title"></h2>
+          <div class="dialog-body" id="dialog-body"></div>
+          <div class="dialog-actions" id="dialog-actions"></div>
+        </article>
+      </div>
+
+      <section class="final-screen" id="final-screen" hidden>
+        <div class="final-copy">
+          <h2 id="first-act-title">Конец первого акта</h2>
+          <p id="first-act-line-1">Доступ к подвалу получен.</p>
+          <p id="first-act-line-2">Подвал будет исследован во втором акте.</p>
+        </div>
+      </section>
+
+      <section class="cutscene" id="cutscene" hidden aria-label="Финальная сцена">
+        <div class="cutscene-stage">
+          <img class="cutscene-frame cutscene-frame-a" alt="" decoding="async" />
+          <img class="cutscene-frame cutscene-frame-b" alt="" decoding="async" />
+          <div class="cutscene-flicker"></div>
+          <div class="cutscene-vignette"></div>
+          <div class="cutscene-grain"></div>
+          <div class="cutscene-flash"></div>
+          <div class="chapter2-caption" hidden>
+            <strong class="chapter2-caption-title"></strong>
+            <p class="chapter2-caption-text"></p>
+            <span class="chapter2-caption-prompt"></span>
+          </div>
+          <div class="cutscene-copy" hidden>
+            <div class="cutscene-text"></div>
+            <button class="cutscene-restart" type="button">ПРОСНУТЬСЯ</button>
+          </div>
+          <button class="cutscene-skip" type="button">ПРОПУСТИТЬ СЦЕНУ</button>
+        </div>
+      </section>
+    </template>
+
+    <template id="mobile-template">
+      <div class="mobile-game" id="app">
+        <header class="top-bar">
+          <div class="game-title">WAKE UP: ПАЦИЕНТ 13</div>
+          <div class="top-actions">
+            <button class="language-button" id="language-button" type="button">RU</button>
+            <button class="sound-button" id="sound-button" type="button">ЗВУК</button>
+            <button class="store-button" id="store-button" type="button">МАГАЗИН</button>
+            <button class="inventory-toggle" id="inventory-toggle" type="button">ИНВЕНТАРЬ</button>
+            <button class="menu-button" id="menu-button" type="button" aria-label="Открыть меню">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </header>
+
+        <main class="mobile-content">
+          <section class="scene" id="scene" aria-label="Игровая сцена">
+            <div class="scene-heading">
+              <p class="scene-kicker" id="scene-kicker">ТЕКУЩАЯ ЛОКАЦИЯ</p>
+              <h1 class="room-title" id="room-title">ПАЛАТА №13</h1>
+            </div>
+
+            <div class="scene-visual">
+              <img
+                class="scene-image"
+                id="scene-image"
+                src="assets/palata.jpg"
+                alt="ПАЛАТА №13"
+                width="1672"
+                height="941"
+                decoding="async"
+                fetchpriority="high"
+              />
+              <div class="scene-labels" id="scene-labels"></div>
+              <div class="scene-note" id="scene-note" aria-live="polite" hidden></div>
+            </div>
+
+            <section class="action-panel" aria-label="Доступные действия">
+              <h2 id="actions-title">ДЕЙСТВИЯ</h2>
+              <div class="hotspots" id="hotspots"></div>
+              <button class="hint-button" id="hint-button" type="button" hidden>
+                ПОДСКАЗКА ЗА РЕКЛАМУ
+              </button>
+              <button class="back-button" id="back-button" type="button" hidden>НАЗАД</button>
+            </section>
+          </section>
+        </main>
+
+        <aside class="inventory-panel" id="mobile-inventory" aria-label="Инвентарь" hidden>
+          <div class="inventory-head">
+            <span id="inventory-title">ИНВЕНТАРЬ</span>
+            <button class="inventory-close" id="inventory-close" type="button" aria-label="Закрыть">×</button>
+          </div>
+          <span id="selected-item">Выбрано: ничего</span>
+          <div class="inventory-slots" id="inventory-slots"></div>
+        </aside>
+        <button class="inventory-scrim" id="inventory-scrim" type="button" hidden></button>
+      </div>
+
+      <div class="dialog-backdrop" id="dialog-backdrop" hidden>
+        <article class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <h2 id="dialog-title"></h2>
+          <div class="dialog-body" id="dialog-body"></div>
+          <div class="dialog-actions" id="dialog-actions"></div>
+        </article>
+      </div>
+
+      <section class="final-screen" id="final-screen" hidden>
+        <div class="final-copy">
+          <h2 id="first-act-title">Конец первого акта</h2>
+          <p id="first-act-line-1">Доступ к подвалу получен.</p>
+          <p id="first-act-line-2">Подвал будет исследован во втором акте.</p>
+        </div>
+      </section>
+
+      <section class="cutscene" id="cutscene" hidden aria-label="Финальная сцена">
+        <div class="cutscene-stage">
+          <img class="cutscene-frame cutscene-frame-a" alt="" decoding="async" />
+          <img class="cutscene-frame cutscene-frame-b" alt="" decoding="async" />
+          <div class="cutscene-flicker"></div>
+          <div class="cutscene-vignette"></div>
+          <div class="cutscene-grain"></div>
+          <div class="cutscene-flash"></div>
+          <div class="chapter2-caption" hidden>
+            <strong class="chapter2-caption-title"></strong>
+            <p class="chapter2-caption-text"></p>
+            <span class="chapter2-caption-prompt"></span>
+          </div>
+          <div class="cutscene-copy" hidden>
+            <div class="cutscene-text"></div>
+            <button class="cutscene-restart" type="button">ПРОСНУТЬСЯ</button>
+          </div>
+          <button class="cutscene-skip" type="button">ПРОПУСТИТЬ СЦЕНУ</button>
+        </div>
+      </section>
+
+    </template>
+
+    <script src="/sdk.js"></script>
+    <script src="localization.js" defer></script>
+    <script src="assets/data/palata13_all_zones.js" defer></script>
+    <script src="assets/data/audio_buffers.js" defer></script>
+    <script>
+      window.addEventListener("DOMContentLoaded", () => {
+        const mode = window.PATIENT13_MODE === "mobile" ? "mobile" : "desktop";
+        const template = document.querySelector(`#${mode}-template`);
+        const root = document.querySelector("#app-root");
+        if (!template || !root) return;
+
+        root.replaceChildren(template.content.cloneNode(true));
+
+        const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet";
+        stylesheet.href = mode === "mobile" ? "mobile/styles.css" : "styles.css";
+
+        let gameLoaded = false;
+        const loadGame = () => {
+          if (gameLoaded) return;
+          gameLoaded = true;
+          const gameScript = document.createElement("script");
+          gameScript.src = mode === "mobile" ? "mobile/game.js" : "game.js";
+          document.body.append(gameScript);
+        };
+
+        stylesheet.addEventListener("load", loadGame, { once: true });
+        stylesheet.addEventListener("error", loadGame, { once: true });
+        document.head.append(stylesheet);
+      });
+    </script>
+  </body>
+</html>
